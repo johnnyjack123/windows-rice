@@ -148,6 +148,7 @@ mod tests {
             events::THEMES_CHANGED,
             events::APPEARANCE,
             events::WALLPAPER,
+            events::PRESENCE,
             events::ISLAND_OCCLUSION,
             events::ISLAND_EDGE,
             events::ISLAND_CURSOR,

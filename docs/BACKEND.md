@@ -200,6 +200,7 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `system_wallpaper` | Wallpaper des Island-Monitors über `IDesktopWallpaper` (`GetWallpaper`, `GetPosition` → `fit`: Fill→`fill`, Fit→`fit`, Stretch→`stretch`, Tile→`tile`, Center→`center`, Span→`span`), Bild auf Monitorgröße herunterskalieren, als JPEG-Data-URL. `color` = Hintergrundfarbe. `monitor` = Monitorgröße in logischen px, `window` = Island-Fensterposition relativ zum Monitor (logische px). → `system://wallpaper` bei Wallpaperwechsel (`WM_SETTINGCHANGE` mit `SPI_SETDESKWALLPAPER`), Monitor- oder Positionsänderung. |
 | `system_fonts` | Familiennamen der Systemschriften (DirectWrite-Systemkollektion), sortiert, eindeutig. |
 | `system_monitors` | `EnumDisplayMonitors` + `GetMonitorInfoW` + Anzeigename → `MonitorInfo[]` (`index` = Reihenfolge, wie sie `island.monitor` verwendet). |
+| → `system://presence` | `away: true`, sobald die Sitzung gesperrt wird (`WTSRegisterSessionNotification` → `WM_WTSSESSION_CHANGE` mit `WTS_SESSION_LOCK`: Win+L, Sperrbildschirm, Benutzerwechsel) oder der Rechner schläft (`PBT_APMSUSPEND`; für Modern Standby zusätzlich `RegisterSuspendResumeNotification`). `away: false` erst, wenn beides vorbei ist – Aufwachen auf dem Sperrbildschirm bleibt „weg“ bis zum Entsperren. Nur bei Änderung; `since` = Beginn des Zustands. Der Pomodoro hält damit die Fokuszeit an (Pausen laufen weiter). Logik ohne Windows-Abhängigkeit: `rice_core::presence`. |
 | `island_configure { width, height }` | Fenstergröße setzen (logische px) und neu positionieren. |
 | `island_set_hit_regions { rects }` | Siehe §3.1. |
 | `island_set_expanded { expanded }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). |
@@ -381,7 +382,7 @@ Frontend selbst aus `calendar_events` (Vorlauf in `settings.calendar.reminderLea
 ## 5. Was das Frontend selbst erledigt (nicht im Backend bauen)
 
 Timer, Stoppuhr, Wecker, Pomodoro und Alarmtöne (Wecker und Pomodoro-Rhythmus werden über `settings.timers`
-gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster), Erinnerungen an Termine, Theme-Anwendung und
+gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster und meldet `system://presence`), Erinnerungen an Termine, Theme-Anwendung und
 Theme-Editor (inkl. Erzeugung der `theme.css`), Glas-Vorrendern aus der Wallpaper-Data-URL und der Liquid-Glass-Shader,
 Farbextraktion aus Cover/Wallpaper, Übersetzungen (Deutsch/Englisch), „Nicht stören“ (unterdrückt Island-Banner).
 

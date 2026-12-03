@@ -117,6 +117,7 @@ export class MockBackend implements Transport {
   private systemTimer: ReturnType<typeof setInterval> | null = null;
   private systemSubscribers = 0;
   private occlusion: Occlusion = { occluded: false, fullscreen: false };
+  private away = false;
   private edge = false;
   private hitRects: Rect[] = [];
   private wallpaperUrl = WALLPAPERS[0]!.url;
@@ -587,6 +588,11 @@ export class MockBackend implements Transport {
     toggleCharging: (): void => {
       this.power = { ...this.power, charging: !this.power.charging };
       this.emit('power://state', this.power);
+    },
+    /** Locks or unlocks the "PC" (`system://presence`). */
+    toggleAway: (): void => {
+      this.away = !this.away;
+      this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
     },
     /** Adds an event that starts in five minutes, so a reminder fires. */
     addSoonEvent: (): void => {

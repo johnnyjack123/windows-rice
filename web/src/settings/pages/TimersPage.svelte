@@ -103,5 +103,8 @@
     <Setting label={p.autoStartFocus}>
       <Switch checked={pomo.autoStartFocus} label={p.autoStartFocus} onchange={(v) => setPomo({ autoStartFocus: v })} />
     </Setting>
+    <Setting label={p.pauseWhenAway} hint={p.pauseWhenAwayHint}>
+      <Switch checked={pomo.pauseWhenAway} label={p.pauseWhenAway} onchange={(v) => setPomo({ pauseWhenAway: v })} />
+    </Setting>
   </section>
 </div>

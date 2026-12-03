@@ -312,6 +312,8 @@ export const de = {
     breakMode: 'Pause anzeigen als',
     breakModes: { notify: 'Mitteilung', overlay: 'Vollbild' },
     breakModeHint: 'Vollbild legt während der Pause ein Fenster über alle Bildschirme. Überspringen geht nur durch Gedrückthalten.',
+    pauseWhenAway: 'Fokus anhalten, wenn gesperrt',
+    pauseWhenAwayHint: 'Sperren (Win+L) oder Standby hält die Fokuszeit an, Entsperren setzt sie fort. Pausen laufen weiter.',
   },
 
   breakScreen: {
@@ -570,6 +572,7 @@ export const de = {
     event: 'Termin',
     timer: 'Timer (Split)',
     charging: 'Laden',
+    lock: 'PC sperren / entsperren',
     alarm: 'Wecker klingelt',
     togglePanel: 'Kontrollzentrum',
     hint: 'Scrollen über der Island ändert die Lautstärke. Musik-Island überfahren zeigt den Player.',
@@ -588,7 +591,7 @@ export const de = {
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C A P K J · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L A P K J · Leertaste · S Tempo · R · H',
   },
 
   gallery: {

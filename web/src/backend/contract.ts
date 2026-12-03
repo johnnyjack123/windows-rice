@@ -122,6 +122,8 @@ export interface PomodoroSettings {
   autoStartFocus: boolean;
   /** "notify": the island announces the break; "overlay": a full-screen break window covers every monitor. */
   breakMode: 'notify' | 'overlay';
+  /** Focus time stops while the user is away (`system://presence`); breaks keep running. */
+  pauseWhenAway: boolean;
 }
 
 /** All persisted settings. The backend stores them as JSON or TOML. */
@@ -303,6 +305,14 @@ export interface PowerState {
   energySaverSupported: boolean;
   /** Windows Update waits for a restart to finish installing (the power menu offers "Update and …"). */
   updatePending: boolean;
+}
+
+/** Whether the user is at the computer. */
+export interface Presence {
+  /** The session is locked (Win+L, lock screen) or the computer sleeps. */
+  away: boolean;
+  /** When this state began. */
+  since: Iso;
 }
 
 /** Session actions of the power menu; `update_*` install pending updates first. */
@@ -618,6 +628,8 @@ export interface Events {
   'theme://user-changed': UserTheme[];
   'system://appearance': Appearance;
   'system://wallpaper': WallpaperInfo;
+  /** The user left (session locked, computer asleep) or came back; sent on change only. */
+  'system://presence': Presence;
 
   'island://occlusion': Occlusion;
   /** Cursor pushes against the top edge in the island zone (true) or left it (false). */

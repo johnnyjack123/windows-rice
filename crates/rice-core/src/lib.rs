@@ -14,6 +14,7 @@ pub mod media;
 pub mod network;
 pub mod notifications;
 pub mod patch;
+pub mod presence;
 pub mod settings;
 pub mod shell;
 pub mod sysmon;

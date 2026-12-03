@@ -1,5 +1,5 @@
 //! Appearance, wallpaper, monitors and fonts, plus the reaction to system
-//! notifications (settings, displays, window movement).
+//! notifications (settings, displays, window movement, lock and sleep).
 
 use crate::banners;
 use crate::breaks;
@@ -7,8 +7,9 @@ use crate::display;
 use crate::island;
 use crate::power;
 use crate::state::{AppState, Locked};
-use rice_core::contract::{Appearance, MonitorInfo, WallpaperFit, WallpaperInfo, events};
+use rice_core::contract::{Appearance, MonitorInfo, Presence, WallpaperFit, WallpaperInfo, events};
 use rice_core::geometry::{self, PhysRect};
+use rice_core::presence::{PresenceTracker, SessionSignal};
 use rice_core::{BackendError, BackendResult};
 use rice_services::imaging::{self, Scaling};
 use rice_win::events::{SystemChange, SystemEvent};
@@ -25,6 +26,8 @@ pub struct SystemState {
     wallpaper_sent: Mutex<Option<WallpaperInfo>>,
     /// Encoding a wallpaper takes a moment; concurrent requests wait for one result.
     wallpaper_cache: tokio::sync::Mutex<Option<(WallpaperKey, Option<String>)>>,
+    /// Locked or asleep (the pomodoro pauses its focus time meanwhile).
+    presence: Mutex<PresenceTracker>,
 }
 
 /// Identifies an encoded wallpaper: same file, same version, same target size.
@@ -50,7 +53,17 @@ pub fn start(app: &AppHandle) -> std::io::Result<()> {
         SystemEvent::SessionEnding => banners::shutdown(),
         // `rice.exe --quit` from the installer.
         SystemEvent::QuitRequested => handle.exit(0),
+        SystemEvent::Session(signal) => on_session(&handle, signal),
     })
+}
+
+/// Sends `system://presence` when the user leaves (lock, sleep) or comes back.
+fn on_session(app: &AppHandle, signal: SessionSignal) {
+    let change = app.state::<AppState>().system.presence.locked().apply(signal);
+    log::info!("system: session {signal:?}");
+    if let Some(away) = change {
+        let _ = app.emit(events::PRESENCE, Presence { away, since: rice_core::time::now_iso() });
+    }
 }
 
 fn on_change(app: &AppHandle, change: SystemChange) {

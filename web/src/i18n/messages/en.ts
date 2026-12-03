@@ -310,6 +310,8 @@ export const en: Messages = {
     breakMode: 'Show breaks as',
     breakModes: { notify: 'Notification', overlay: 'Full screen' },
     breakModeHint: 'Full screen covers every monitor with a window during the break. Skipping takes a press and hold.',
+    pauseWhenAway: 'Hold focus while locked',
+    pauseWhenAwayHint: 'Locking (Win+L) or sleep holds the focus time; unlocking resumes it. Breaks keep running.',
   },
 
   breakScreen: {
@@ -568,6 +570,7 @@ export const en: Messages = {
     event: 'Event',
     timer: 'Timer (split)',
     charging: 'Charging',
+    lock: 'Lock / unlock the PC',
     alarm: 'Alarm rings',
     togglePanel: 'Control centre',
     hint: 'Scroll over the island to change the volume. Hover the music island to open the player.',
@@ -586,7 +589,7 @@ export const en: Messages = {
     collapse: 'Collapse lab',
     tempoToast: (t: string) => `Speed ${t}×`,
     opens: (target: string) => `Opens ${target}`,
-    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C A P K J · Space · S speed · R · H',
+    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L A P K J · Space · S speed · R · H',
   },
 
   gallery: {

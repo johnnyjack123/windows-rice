@@ -252,6 +252,16 @@ pub struct PowerState {
     pub update_pending: bool,
 }
 
+/// Whether the user is at the computer (`system://presence`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Presence {
+    /// The session is locked or the computer sleeps.
+    pub away: bool,
+    /// When this state began (ISO 8601).
+    pub since: String,
+}
+
 /// Session action of `power_action`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -814,6 +824,7 @@ pub mod events {
     pub const THEMES_CHANGED: &str = "theme://user-changed";
     pub const APPEARANCE: &str = "system://appearance";
     pub const WALLPAPER: &str = "system://wallpaper";
+    pub const PRESENCE: &str = "system://presence";
     pub const ISLAND_OCCLUSION: &str = "island://occlusion";
     pub const ISLAND_EDGE: &str = "island://edge";
     pub const ISLAND_CURSOR: &str = "island://cursor";

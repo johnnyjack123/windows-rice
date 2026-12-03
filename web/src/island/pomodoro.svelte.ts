@@ -2,6 +2,10 @@
  * Pomodoro: focus sessions and breaks in a cycle that ends with a long
  * break. Owned by the island window like the other clock features; the
  * full-screen break window only displays what this store sends it.
+ *
+ * Focus time only counts while the user is at the computer: a lock or sleep
+ * (`system://presence`) pauses it and coming back resumes it. Breaks keep
+ * running, since being away is what a break is for.
  */
 import type { BreakOverlay, PomodoroSettings, Settings } from '$backend/contract';
 import type { Transport } from '$backend/transport';
@@ -77,6 +81,10 @@ export class PomodoroStore {
   private ticker: ReturnType<typeof setInterval> | null = null;
   /** The break window is showing. */
   private overlayOpen = false;
+  /** The session is locked or the computer sleeps. */
+  private away = false;
+  /** The focus countdown was paused because the user left, not by hand. */
+  private pausedForAway = false;
 
   /**
    * @param settings - Returns current settings.
@@ -89,6 +97,7 @@ export class PomodoroStore {
     private readonly signals: TimersStore,
   ) {
     transport.listen('break://finished', () => this.leaveBreak());
+    transport.listen('system://presence', ({ away, since }) => this.onPresence(away, Date.parse(since)));
   }
 
   /** Current pomodoro settings. */
@@ -146,6 +155,7 @@ export class PomodoroStore {
 
   /** Pauses the countdown. */
   pause(): void {
+    this.pausedForAway = false;
     const s = this.state;
     if (s.status !== 'running' || s.endsAt === null) {
       return;
@@ -156,6 +166,7 @@ export class PomodoroStore {
 
   /** Continues a paused countdown. */
   resume(): void {
+    this.pausedForAway = false;
     const s = this.state;
     if (s.status !== 'paused') {
       return;
@@ -181,6 +192,7 @@ export class PomodoroStore {
 
   /** Stops the cycle. */
   stop(): void {
+    this.pausedForAway = false;
     this.signals.clearSignal(POMODORO_SIGNAL);
     this.state = { ...IDLE };
     this.stopTicker();
@@ -189,9 +201,46 @@ export class PomodoroStore {
 
   private begin(phase: PomodoroPhase, round: number): void {
     const duration = this.lengthOf(phase);
+    this.pausedForAway = false;
     this.state = { phase, status: 'running', endsAt: Date.now() + duration, remaining: duration, duration, round };
     this.ensureTicker();
     this.syncOverlay();
+    if (this.away) {
+      // A break ended while the user is away: the next focus waits for them.
+      this.pauseForAway(Date.now());
+    }
+  }
+
+  /**
+   * The user left or came back.
+   *
+   * @param away - Whether the session is locked or the computer sleeps.
+   * @param since - Epoch ms when that began (the event may arrive late, e.g. after waking up).
+   */
+  private onPresence(away: boolean, since: number): void {
+    this.away = away;
+    if (away) {
+      // A stale flag must never resume a pause the user made by hand.
+      this.pausedForAway = false;
+      this.pauseForAway(Number.isFinite(since) ? Math.min(since, Date.now()) : Date.now());
+    } else if (this.pausedForAway) {
+      this.pausedForAway = false;
+      this.resume();
+    }
+  }
+
+  /**
+   * Freezes a running focus session as it was when the user left.
+   *
+   * @param at - Epoch ms when the user left.
+   */
+  private pauseForAway(at: number): void {
+    const s = this.state;
+    if (!this.config.pauseWhenAway || s.phase !== 'focus' || s.status !== 'running' || s.endsAt === null) {
+      return;
+    }
+    this.state = { ...s, status: 'paused', remaining: Math.max(0, s.endsAt - at), endsAt: null };
+    this.pausedForAway = true;
   }
 
   /** The countdown reached zero. */

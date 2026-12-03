@@ -89,6 +89,7 @@
     { key: 'e', label: () => l.event, run: () => mock?.debug.addSoonEvent() },
     { key: 't', label: () => l.timer, run: () => ctx?.timers.start(5 * 60_000, '') },
     { key: 'c', label: () => l.charging, run: () => mock?.debug.toggleCharging() },
+    { key: 'l', label: () => l.lock, run: () => mock?.debug.toggleAway() },
     { key: 'k', label: () => l.agentRequest, run: () => mock?.debug.agentRequest() },
     { key: 'j', label: () => l.agentStatus, run: () => mock?.debug.agentStatus() },
     {
