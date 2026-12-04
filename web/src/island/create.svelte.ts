@@ -6,6 +6,7 @@ import { registerBuiltinActivities } from './builtins.svelte';
 import { IslandUiState, PanelState, type IslandContext } from './context.svelte';
 import { IslandController } from './controller.svelte';
 import { PomodoroStore } from './pomodoro.svelte';
+import { listenForActions } from './actions';
 import { TimersStore } from './timers.svelte';
 import { IslandWindowState } from './window.svelte';
 
@@ -24,6 +25,7 @@ export function createIslandContext(backend: Backend, engine: ThemeEngine): { ct
   panel.section = backend.settings.value.panel.lastSection;
   const timers = new TimersStore(() => backend.settings.value, (p) => backend.settings.patch(p));
   const pomodoro = new PomodoroStore(() => backend.settings.value, backend.transport, timers);
+  listenForActions(backend.transport, pomodoro);
 
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
   const controller: IslandController = new IslandController(registry, backend.transport, {

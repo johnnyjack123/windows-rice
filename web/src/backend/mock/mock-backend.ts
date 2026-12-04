@@ -6,7 +6,7 @@
 import type {
   AgentIntegration, AgentRequest, AppNotification, Appearance, ArgsOf, AudioState, AutostartState, BackendError, BluetoothState, BreakOverlay, CalendarAccount,
   CalendarEvent, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
-  NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, StoredSettings,
+  NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, RiceAction, StoredSettings,
   SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
 } from '../contract';
 import { Emitter, type InvokeArgs, type Transport } from '../transport';
@@ -434,6 +434,9 @@ export class MockBackend implements Transport {
       this.emit('agents://resolved', { id });
     },
     agents_list: () => this.agentIntegrations,
+    actions_done: ({ id, outcome }) => {
+      console.info(`[mock] action ${id}: ${outcome}`);
+    },
     agents_connect: async ({ id }) => this.setAgentConnected(id, true),
     agents_disconnect: async ({ id }) => this.setAgentConnected(id, false),
 
@@ -594,6 +597,10 @@ export class MockBackend implements Transport {
     toggleAway: (): void => {
       this.away = !this.away;
       this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
+    },
+    /** Another program triggers an action, like `rice.exe --action pomodoro.start`. */
+    runAction: (action: RiceAction): void => {
+      this.emit('actions://run', { id: `x${Date.now()}`, action });
     },
     /** Starts or stops a "film" in full screen (`system://watching`). */
     toggleWatching: (): void => {

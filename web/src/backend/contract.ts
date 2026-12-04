@@ -452,6 +452,21 @@ export interface AgentIntegration {
   connected: boolean;
 }
 
+// ── Automation (rice.exe --action) ───────────────────────────────────────
+
+/** An action other programs trigger with `rice.exe --action <name>` (docs/AUTOMATION.md). */
+export type RiceAction = 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop';
+
+/** What carrying out an action changed; `unchanged` = nothing to do (e.g. `pomodoro.start` while a pomodoro runs). */
+export type ActionOutcome = 'done' | 'unchanged';
+
+/** The island carries out an action and answers with `actions_done`. */
+export interface ActionRun {
+  id: string;
+  action: RiceAction;
+}
+
+
 // ── Calendar & tasks (CalDAV, Nextcloud) ─────────────────────────────────
 
 /** A calendar collection (events, tasks or both). */
@@ -613,6 +628,9 @@ export interface Commands {
   agents_connect: { args: { id: AgentId }; result: AgentIntegration };
   agents_disconnect: { args: { id: AgentId }; result: AgentIntegration };
 
+  /** The island's answer to `actions://run`; rice reports it to the calling program (late answers are dropped). */
+  actions_done: { args: { id: string; outcome: ActionOutcome }; result: void };
+
   calendar_accounts: { args: void; result: CalendarAccount[] };
   calendar_add_account: { args: { name: string; url: string; user: string; password: string }; result: CalendarAccount };
   calendar_remove_account: { args: { id: string }; result: void };
@@ -673,6 +691,9 @@ export interface Events {
   /** A request was answered here, in the terminal, or the agent stopped waiting. */
   'agents://resolved': { id: string };
   'agents://status': AgentStatus;
+
+  /** Another program triggered an action (`rice.exe --action`); answer within 3 s with `actions_done`. */
+  'actions://run': ActionRun;
 
   'calendar://accounts': CalendarAccount[];
   /** Events or tasks changed after a sync; the UI refetches its range. */

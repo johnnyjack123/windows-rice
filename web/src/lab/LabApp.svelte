@@ -91,6 +91,7 @@
     { key: 'c', label: () => l.charging, run: () => mock?.debug.toggleCharging() },
     { key: 'l', label: () => l.lock, run: () => mock?.debug.toggleAway() },
     { key: 'f', label: () => l.watching, run: () => mock?.debug.toggleWatching() },
+    { key: 'w', label: () => l.wifiAction, run: () => mock?.debug.runAction('pomodoro.start') },
     { key: 'k', label: () => l.agentRequest, run: () => mock?.debug.agentRequest() },
     { key: 'j', label: () => l.agentStatus, run: () => mock?.debug.agentStatus() },
     {

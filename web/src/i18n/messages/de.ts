@@ -576,6 +576,7 @@ export const de = {
     charging: 'Laden',
     lock: 'PC sperren / entsperren',
     watching: 'Film im Vollbild an / aus',
+    wifiAction: 'Aktion pomodoro.start (z. B. WLAN-Skript)',
     alarm: 'Wecker klingelt',
     togglePanel: 'Kontrollzentrum',
     hint: 'Scrollen über der Island ändert die Lautstärke. Musik-Island überfahren zeigt den Player.',
@@ -594,7 +595,7 @@ export const de = {
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F A P K J · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J · Leertaste · S Tempo · R · H',
   },
 
   gallery: {

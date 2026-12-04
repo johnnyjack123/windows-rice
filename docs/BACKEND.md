@@ -351,6 +351,24 @@ Sitzungen.
 - Die Island nimmt in den ersten 500 ms einer neuen Anfrage keine Klicks an (`--agent-arm-delay`).
 - Der Deinstaller entfernt die Hooks (`rice.exe --disconnect-agents`).
 
+### Automationen (`rice.exe --action`)
+
+Andere Programme lösen Aktionen aus (`rice.exe --action pomodoro.start`); wann, entscheiden sie selbst. Nutzung,
+Aktionen und Exit-Codes: `docs/AUTOMATION.md`.
+
+| Command / Event | Verhalten |
+|---|---|
+| → `actions://run` | `{ id, action }`: Die Island führt die Aktion aus und antwortet mit `actions_done`. |
+| `actions_done { id, outcome }` | `outcome` `done` oder `unchanged`; rice meldet es dem aufrufenden Prozess. Antwortet die Island nicht binnen 3 s (lädt noch), bekommt er „nicht bereit“ (Exit-Code 1). Späte Antworten werden verworfen. |
+
+- Pipe `\\.\pipe\rice-actions-<Sitzung>` (Entwicklung: `-dev`) mit denselben Regeln wie die Agent-Pipe (nur der
+  Benutzer, keine entfernten Clients, erste Instanz exklusiv, Client prüft per `GetNamedPipeServerProcessId`, dass
+  dieselbe `rice.exe` antwortet). Gemeinsamer Code: `src-tauri/src/ipc.rs`.
+- Protokoll: eine JSON-Zeile je Verbindung `{"v":1,"action":"pomodoro.start"}`, Antwort
+  `"done"|"unchanged"|"not_ready"|"rejected"` (`rice_core::actions`). Unbekannte Aktionen lehnt schon die
+  Befehlszeile ab (Exit-Code 2), andere Protokollversionen der Server (`rejected`).
+- Aktionen steuern nur rice selbst; sie starten keine Programme.
+
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
 | Command / Event | Verhalten |

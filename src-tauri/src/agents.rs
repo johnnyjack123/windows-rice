@@ -11,7 +11,7 @@ use rice_core::contract::{AgentId, AgentIntegration, AgentRequest, AgentStatus, 
 use rice_core::time::now_iso;
 use rice_core::{BackendError, BackendResult};
 use rice_services::fsutil::atomic_write;
-use rice_win::pipes::{UserOnly, agent_pipe_name};
+use rice_win::pipes::agent_pipe_name;
 use serde_json::{Value, json};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -20,7 +20,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader, ReadHalf};
-use tokio::net::windows::named_pipe::{NamedPipeServer, ServerOptions};
+use tokio::net::windows::named_pipe::NamedPipeServer;
 use tokio::sync::oneshot;
 
 /// Longest a request waits; the hook's own timeout (600 s) normally ends it first.
@@ -93,32 +93,12 @@ pub fn start(app: &AppHandle) {
 }
 
 async fn serve(app: &AppHandle) -> io::Result<()> {
-    let name = agent_pipe_name();
-    let mut security = UserOnly::new().map_err(io::Error::other)?;
-    // The first instance fails if another program already holds the name.
-    let mut server = create(&name, &mut security, true)?;
-    loop {
-        if let Err(error) = server.connect().await {
-            // E.g. a client that left before we accepted it.
-            log::debug!("agents: connect failed ({error})");
-            server = create(&name, &mut security, false)?;
-            continue;
-        }
-        let client = std::mem::replace(&mut server, create(&name, &mut security, false)?);
+    let app = app.clone();
+    crate::ipc::serve(&agent_pipe_name(), "agents", move |client| {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move {
-            if let Err(error) = converse(&app, client).await {
-                log::debug!("agents: {error}");
-            }
-        });
-    }
-}
-
-fn create(name: &str, security: &mut UserOnly, first: bool) -> io::Result<NamedPipeServer> {
-    let mut options = ServerOptions::new();
-    options.first_pipe_instance(first).reject_remote_clients(true);
-    // SAFETY: `security` outlives the call; the system copies the descriptor.
-    unsafe { options.create_with_security_attributes_raw(name, security.as_mut_ptr()) }
+        async move { converse(&app, client).await }
+    })
+    .await
 }
 
 /// One connection: one message, and for a permission one answer.
@@ -317,7 +297,9 @@ fn edit_settings(path: &Path, change: impl FnOnce(&mut Value) -> Result<bool, St
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ipc::create;
     use rice_core::contract::ToolKind;
+    use rice_win::pipes::UserOnly;
 
     #[test]
     fn edits_settings_with_a_backup() {

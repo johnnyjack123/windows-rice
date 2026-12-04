@@ -574,6 +574,7 @@ export const en: Messages = {
     charging: 'Charging',
     lock: 'Lock / unlock the PC',
     watching: 'Full-screen film on / off',
+    wifiAction: 'Action pomodoro.start (e.g. Wi-Fi script)',
     alarm: 'Alarm rings',
     togglePanel: 'Control centre',
     hint: 'Scroll over the island to change the volume. Hover the music island to open the player.',
@@ -592,7 +593,7 @@ export const en: Messages = {
     collapse: 'Collapse lab',
     tempoToast: (t: string) => `Speed ${t}×`,
     opens: (target: string) => `Opens ${target}`,
-    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F A P K J · Space · S speed · R · H',
+    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J · Space · S speed · R · H',
   },
 
   gallery: {
