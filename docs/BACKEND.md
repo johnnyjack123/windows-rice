@@ -201,6 +201,7 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `system_fonts` | Familiennamen der Systemschriften (DirectWrite-Systemkollektion), sortiert, eindeutig. |
 | `system_monitors` | `EnumDisplayMonitors` + `GetMonitorInfoW` + Anzeigename → `MonitorInfo[]` (`index` = Reihenfolge, wie sie `island.monitor` verwendet). |
 | → `system://presence` | `away: true`, sobald die Sitzung gesperrt wird (`WTSRegisterSessionNotification` → `WM_WTSSESSION_CHANGE` mit `WTS_SESSION_LOCK`: Win+L, Sperrbildschirm, Benutzerwechsel) oder der Rechner schläft (`PBT_APMSUSPEND`; für Modern Standby zusätzlich `RegisterSuspendResumeNotification`). `away: false` erst, wenn beides vorbei ist – Aufwachen auf dem Sperrbildschirm bleibt „weg“ bis zum Entsperren. Nur bei Änderung; `since` = Beginn des Zustands. Der Pomodoro hält damit die Fokuszeit an (Pausen laufen weiter). Logik ohne Windows-Abhängigkeit: `rice_core::presence`. |
+| → `system://watching` | `watching: true`, solange das Vordergrundfenster seinen Monitor füllt und sein Programm Ton abspielt (Film, Video, Spiel). Vollbild: Fensterrechteck deckt den Monitor und das Fenster ist nicht bloß maximiert (ohne Titelleiste oder nicht `IsZoomed` – maximierte Fenster decken bei automatisch ausgeblendeter Taskleiste auch alles ab) oder `QUNS_RUNNING_D3D_FULL_SCREEN`; Store-Apps über ihr `Windows.UI.Core.CoreWindow`. Ton: eine aktive Audio-Sitzung (`IAudioSessionManager2`, alle aktiven Ausgabegeräte) eines Prozesses mit derselben `.exe` – Browser spielen Ton aus Hilfsprozessen. Ein Thread schaut alle 2 s nach; die Audio-Sitzungen liest er nur, solange ein Fenster den Monitor füllt. Gilt erst nach 4 s Wiedergabe und endet nach 8 s Stille, `since` = tatsächlicher Beginn bzw. letzte Wiedergabe (`rice_core::presence::WatchTracker`). Nur bei Änderung. Der Pomodoro hält damit die Fokuszeit an. |
 | `island_configure { width, height }` | Fenstergröße setzen (logische px) und neu positionieren. |
 | `island_set_hit_regions { rects }` | Siehe §3.1. |
 | `island_set_expanded { expanded }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). |
@@ -382,7 +383,7 @@ Frontend selbst aus `calendar_events` (Vorlauf in `settings.calendar.reminderLea
 ## 5. Was das Frontend selbst erledigt (nicht im Backend bauen)
 
 Timer, Stoppuhr, Wecker, Pomodoro und Alarmtöne (Wecker und Pomodoro-Rhythmus werden über `settings.timers`
-gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster und meldet `system://presence`), Erinnerungen an Termine, Theme-Anwendung und
+gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster und meldet `system://presence` und `system://watching`), Erinnerungen an Termine, Theme-Anwendung und
 Theme-Editor (inkl. Erzeugung der `theme.css`), Glas-Vorrendern aus der Wallpaper-Data-URL und der Liquid-Glass-Shader,
 Farbextraktion aus Cover/Wallpaper, Übersetzungen (Deutsch/Englisch), „Nicht stören“ (unterdrückt Island-Banner).
 

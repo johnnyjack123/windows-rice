@@ -66,7 +66,7 @@ unsafe extern "system" fn collect(window: HWND, data: LPARAM) -> BOOL {
 }
 
 /// A window that a user would see on top of the desktop, not ours, not the shell.
-fn is_candidate(window: isize, own_pid: u32) -> bool {
+pub(crate) fn is_candidate(window: isize, own_pid: u32) -> bool {
     let handle = hwnd(window);
     // SAFETY: read-only queries; Windows validates the handle.
     unsafe {

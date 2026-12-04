@@ -106,5 +106,8 @@
     <Setting label={p.pauseWhenAway} hint={p.pauseWhenAwayHint}>
       <Switch checked={pomo.pauseWhenAway} label={p.pauseWhenAway} onchange={(v) => setPomo({ pauseWhenAway: v })} />
     </Setting>
+    <Setting label={p.pauseWhileWatching} hint={p.pauseWhileWatchingHint}>
+      <Switch checked={pomo.pauseWhileWatching} label={p.pauseWhileWatching} onchange={(v) => setPomo({ pauseWhileWatching: v })} />
+    </Setting>
   </section>
 </div>

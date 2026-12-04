@@ -124,6 +124,8 @@ export interface PomodoroSettings {
   breakMode: 'notify' | 'overlay';
   /** Focus time stops while the user is away (`system://presence`); breaks keep running. */
   pauseWhenAway: boolean;
+  /** Focus time stops while a full-screen app plays sound (`system://watching`); breaks keep running. */
+  pauseWhileWatching: boolean;
 }
 
 /** All persisted settings. The backend stores them as JSON or TOML. */
@@ -312,6 +314,13 @@ export interface Presence {
   /** The session is locked (Win+L, lock screen) or the computer sleeps. */
   away: boolean;
   /** When this state began. */
+  since: Iso;
+}
+
+/** Whether the user watches something: the app in front fills its monitor and plays sound (film, video, game). */
+export interface Watching {
+  watching: boolean;
+  /** When this state began (the backend confirms it a few seconds later). */
   since: Iso;
 }
 
@@ -630,6 +639,8 @@ export interface Events {
   'system://wallpaper': WallpaperInfo;
   /** The user left (session locked, computer asleep) or came back; sent on change only. */
   'system://presence': Presence;
+  /** A full-screen app in front started or stopped playing sound; sent on change only. */
+  'system://watching': Watching;
 
   'island://occlusion': Occlusion;
   /** Cursor pushes against the top edge in the island zone (true) or left it (false). */

@@ -118,6 +118,7 @@ export class MockBackend implements Transport {
   private systemSubscribers = 0;
   private occlusion: Occlusion = { occluded: false, fullscreen: false };
   private away = false;
+  private watching = false;
   private edge = false;
   private hitRects: Rect[] = [];
   private wallpaperUrl = WALLPAPERS[0]!.url;
@@ -593,6 +594,11 @@ export class MockBackend implements Transport {
     toggleAway: (): void => {
       this.away = !this.away;
       this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
+    },
+    /** Starts or stops a "film" in full screen (`system://watching`). */
+    toggleWatching: (): void => {
+      this.watching = !this.watching;
+      this.emit('system://watching', { watching: this.watching, since: new Date().toISOString() });
     },
     /** Adds an event that starts in five minutes, so a reminder fires. */
     addSoonEvent: (): void => {

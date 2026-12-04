@@ -314,6 +314,8 @@ export const de = {
     breakModeHint: 'Vollbild legt während der Pause ein Fenster über alle Bildschirme. Überspringen geht nur durch Gedrückthalten.',
     pauseWhenAway: 'Fokus anhalten, wenn gesperrt',
     pauseWhenAwayHint: 'Sperren (Win+L) oder Standby hält die Fokuszeit an, Entsperren setzt sie fort. Pausen laufen weiter.',
+    pauseWhileWatching: 'Fokus anhalten bei Vollbild-Video',
+    pauseWhileWatchingHint: 'Spielt eine Vollbild-App Ton ab (Film, Video, Spiel), steht die Fokuszeit still, bis sie aufhört. Pausen laufen weiter.',
   },
 
   breakScreen: {
@@ -573,6 +575,7 @@ export const de = {
     timer: 'Timer (Split)',
     charging: 'Laden',
     lock: 'PC sperren / entsperren',
+    watching: 'Film im Vollbild an / aus',
     alarm: 'Wecker klingelt',
     togglePanel: 'Kontrollzentrum',
     hint: 'Scrollen über der Island ändert die Lautstärke. Musik-Island überfahren zeigt den Player.',
@@ -591,7 +594,7 @@ export const de = {
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L A P K J · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F A P K J · Leertaste · S Tempo · R · H',
   },
 
   gallery: {

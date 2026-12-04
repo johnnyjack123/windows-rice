@@ -51,6 +51,7 @@ export const DEFAULT_SETTINGS: Settings = {
       autoStartFocus: false,
       breakMode: 'notify',
       pauseWhenAway: true,
+      pauseWhileWatching: true,
     },
   },
 };

@@ -33,7 +33,9 @@ function setup(pomodoro: Partial<PomodoroSettings> = {}) {
   const emit = (event: string, payload: unknown = null): void => listeners.get(event)?.(payload);
   /** The session locks or unlocks; `ago` ms ago (the event may arrive late). */
   const presence = (away: boolean, ago = 0): void => emit('system://presence', { away, since: new Date(Date.now() - ago).toISOString() });
-  return { store, timers, calls, commands, emit, presence };
+  /** A full-screen app starts or stops playing sound; `ago` ms ago (the backend confirms it late). */
+  const watch = (watching: boolean, ago = 0): void => emit('system://watching', { watching, since: new Date(Date.now() - ago).toISOString() });
+  return { store, timers, calls, commands, emit, presence, watch };
 }
 
 beforeEach(() => {
@@ -162,6 +164,38 @@ describe('pomodoro', () => {
     const off = setup({ pauseWhenAway: false });
     off.store.start();
     off.presence(true);
+    expect(off.store.state.status).toBe('running');
+  });
+
+  it('holds the focus time while a film plays in full screen', () => {
+    const { store, watch } = setup({ focusMinutes: 25 });
+    store.start();
+    vi.advanceTimersByTime(10 * MIN);
+    // Confirmed four seconds after the film started.
+    watch(true, 4000);
+    expect(store.state.status).toBe('paused');
+    expect(store.remaining).toBe(15 * MIN + 4000);
+
+    vi.advanceTimersByTime(90 * MIN);
+    // Confirmed eight seconds after the film stopped: those count as focus again.
+    watch(false, 8000);
+    expect(store.state.status).toBe('running');
+    expect(store.remaining).toBe(15 * MIN + 4000 - 8000);
+  });
+
+  it('resumes only once the user is back and the film is over', () => {
+    const { store, presence, watch } = setup();
+    store.start();
+    watch(true);
+    presence(true);
+    watch(false);
+    expect(store.state.status).toBe('paused');
+    presence(false);
+    expect(store.state.status).toBe('running');
+
+    const off = setup({ pauseWhileWatching: false });
+    off.store.start();
+    off.watch(true);
     expect(off.store.state.status).toBe('running');
   });
 

@@ -149,6 +149,7 @@ mod tests {
             events::APPEARANCE,
             events::WALLPAPER,
             events::PRESENCE,
+            events::WATCHING,
             events::ISLAND_OCCLUSION,
             events::ISLAND_EDGE,
             events::ISLAND_CURSOR,
