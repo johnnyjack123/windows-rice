@@ -1,6 +1,6 @@
 //! System notifications on a dedicated thread: a hidden top-level window
-//! receives broadcast messages (settings, wallpaper, displays, end of the
-//! session), WinEvent hooks
+//! receives broadcast messages (settings, wallpaper, displays, lock, sleep,
+//! end of the session), WinEvent hooks
 //! report window movement, and `UISettings` reports accent changes.
 //!
 //! The same window answers `rice.exe --quit` ([`request_quit`]), so the
@@ -10,6 +10,7 @@
 //! change, not dozens.
 
 use crate::com::ComGuard;
+use rice_core::presence::SessionSignal;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -20,7 +21,8 @@ use windows::UI::ViewManagement::UISettings;
 use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
-use windows::Win32::System::Power::RegisterPowerSettingNotification;
+use windows::Win32::System::Power::{RegisterPowerSettingNotification, RegisterSuspendResumeNotification};
+use windows::Win32::System::RemoteDesktop::{NOTIFY_FOR_THIS_SESSION, WTSRegisterSessionNotification};
 use windows::Win32::System::SystemServices::{GUID_ACDC_POWER_SOURCE, GUID_BATTERY_PERCENTAGE_REMAINING, GUID_POWER_SAVING_STATUS};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -28,10 +30,10 @@ use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_SHOW, EVENT_OBJECT_UNCLOAKED, EVENT_SYSTEM_FOREGROUND,
     EVENT_SYSTEM_MINIMIZEEND, EVENT_SYSTEM_MINIMIZESTART, FindWindowW, GA_ROOT, GetAncestor, GetMessageW,
     GetWindowThreadProcessId, KillTimer, MSG, OBJID_WINDOW, PBT_APMPOWERSTATUSCHANGE, PBT_APMRESUMEAUTOMATIC,
-    PBT_POWERSETTINGCHANGE, PostMessageW, RegisterClassW, RegisterWindowMessageW,
+    PBT_APMRESUMESUSPEND, PBT_APMSUSPEND, PBT_POWERSETTINGCHANGE, PostMessageW, RegisterClassW, RegisterWindowMessageW,
     SPI_SETDESKWALLPAPER, SPI_SETWORKAREA, SetTimer, TranslateMessage, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_APP,
-    WM_DISPLAYCHANGE, WM_ENDSESSION, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WNDCLASSW, WS_EX_NOACTIVATE,
-    WS_EX_TOOLWINDOW, WS_POPUP,
+    WM_DISPLAYCHANGE, WM_ENDSESSION, WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_TIMER, WM_WTSSESSION_CHANGE, WNDCLASSW,
+    WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_POPUP, WTS_SESSION_LOCK, WTS_SESSION_UNLOCK,
 };
 use windows::core::{PCWSTR, w};
 
@@ -62,6 +64,10 @@ pub enum SystemEvent {
     SessionEnding,
     /// Another process asked rice to quit (`rice.exe --quit`).
     QuitRequested,
+    /// The session was locked or unlocked, or the computer goes to sleep or
+    /// woke up. Sent at once (not coalesced): before sleeping, Windows waits
+    /// only about two seconds.
+    Session(SessionSignal),
 }
 
 /// Window class of the events window; development builds use their own, so
@@ -180,6 +186,17 @@ fn run(handler: Rc<dyn Fn(SystemEvent)>) -> windows::core::Result<()> {
         }
     }
 
+    // Lock and unlock of this session (Win+L, lock screen after sleep, switching users).
+    // SAFETY: registration for our own window; it lives as long as the thread.
+    if let Err(error) = unsafe { WTSRegisterSessionNotification(hwnd, NOTIFY_FOR_THIS_SESSION) } {
+        log::warn!("system events: session notifications: {error}");
+    }
+    // Modern Standby sends suspend and resume only to registered windows.
+    // SAFETY: as above.
+    if let Err(error) = unsafe { RegisterSuspendResumeNotification(HANDLE(hwnd.0), DEVICE_NOTIFY_WINDOW_HANDLE) } {
+        log::warn!("system events: suspend/resume notifications: {error}");
+    }
+
     // Accent colour changes do not always come with WM_SETTINGCHANGE.
     let raw = hwnd.0 as isize;
     let ui_settings = UISettings::new().ok();
@@ -232,16 +249,29 @@ unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lpar
         WM_POWERBROADCAST => {
             match wparam.0 as u32 {
                 PBT_POWERSETTINGCHANGE | PBT_APMPOWERSTATUSCHANGE => mark(SETTINGS_DELAY_MS, |c| c.power = true),
+                PBT_APMSUSPEND => dispatch(SystemEvent::Session(SessionSignal::Suspending)),
                 // Monitors and chargers may have changed while asleep.
-                PBT_APMRESUMEAUTOMATIC => mark(DISPLAY_DELAY_MS, |c| {
-                    c.power = true;
-                    c.displays = true;
-                    c.work_area = true;
-                }),
+                PBT_APMRESUMEAUTOMATIC => {
+                    dispatch(SystemEvent::Session(SessionSignal::Resumed));
+                    mark(DISPLAY_DELAY_MS, |c| {
+                        c.power = true;
+                        c.displays = true;
+                        c.work_area = true;
+                    });
+                }
+                PBT_APMRESUMESUSPEND => dispatch(SystemEvent::Session(SessionSignal::Resumed)),
                 _ => {}
             }
             // TRUE: grant every request.
             LRESULT(1)
+        }
+        WM_WTSSESSION_CHANGE => {
+            match wparam.0 as u32 {
+                WTS_SESSION_LOCK => dispatch(SystemEvent::Session(SessionSignal::Locked)),
+                WTS_SESSION_UNLOCK => dispatch(SystemEvent::Session(SessionSignal::Unlocked)),
+                _ => {}
+            }
+            LRESULT(0)
         }
         // wParam TRUE: the session really ends (not just a cancelled query).
         WM_ENDSESSION if wparam.0 != 0 => {

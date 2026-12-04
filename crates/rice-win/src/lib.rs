@@ -29,6 +29,7 @@ mod registry;
 pub mod shell;
 pub mod sysmon;
 pub mod wallpaper;
+pub mod watching;
 pub mod wifi;
 pub mod window;
 

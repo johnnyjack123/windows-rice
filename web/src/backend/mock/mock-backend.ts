@@ -6,7 +6,7 @@
 import type {
   AgentIntegration, AgentRequest, AppNotification, Appearance, ArgsOf, AudioState, AutostartState, BackendError, BluetoothState, BreakOverlay, CalendarAccount,
   CalendarEvent, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
-  NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, StoredSettings,
+  NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, RiceAction, StoredSettings,
   SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
 } from '../contract';
 import { Emitter, type InvokeArgs, type Transport } from '../transport';
@@ -117,6 +117,8 @@ export class MockBackend implements Transport {
   private systemTimer: ReturnType<typeof setInterval> | null = null;
   private systemSubscribers = 0;
   private occlusion: Occlusion = { occluded: false, fullscreen: false };
+  private away = false;
+  private watching = false;
   private edge = false;
   private hitRects: Rect[] = [];
   private wallpaperUrl = WALLPAPERS[0]!.url;
@@ -432,6 +434,9 @@ export class MockBackend implements Transport {
       this.emit('agents://resolved', { id });
     },
     agents_list: () => this.agentIntegrations,
+    actions_done: ({ id, outcome }) => {
+      console.info(`[mock] action ${id}: ${outcome}`);
+    },
     agents_connect: async ({ id }) => this.setAgentConnected(id, true),
     agents_disconnect: async ({ id }) => this.setAgentConnected(id, false),
 
@@ -587,6 +592,20 @@ export class MockBackend implements Transport {
     toggleCharging: (): void => {
       this.power = { ...this.power, charging: !this.power.charging };
       this.emit('power://state', this.power);
+    },
+    /** Locks or unlocks the "PC" (`system://presence`). */
+    toggleAway: (): void => {
+      this.away = !this.away;
+      this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
+    },
+    /** Another program triggers an action, like `rice.exe --action pomodoro.start`. */
+    runAction: (action: RiceAction): void => {
+      this.emit('actions://run', { id: `x${Date.now()}`, action });
+    },
+    /** Starts or stops a "film" in full screen (`system://watching`). */
+    toggleWatching: (): void => {
+      this.watching = !this.watching;
+      this.emit('system://watching', { watching: this.watching, since: new Date().toISOString() });
     },
     /** Adds an event that starts in five minutes, so a reminder fires. */
     addSoonEvent: (): void => {

@@ -200,6 +200,8 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `system_wallpaper` | Wallpaper des Island-Monitors über `IDesktopWallpaper` (`GetWallpaper`, `GetPosition` → `fit`: Fill→`fill`, Fit→`fit`, Stretch→`stretch`, Tile→`tile`, Center→`center`, Span→`span`), Bild auf Monitorgröße herunterskalieren, als JPEG-Data-URL. `color` = Hintergrundfarbe. `monitor` = Monitorgröße in logischen px, `window` = Island-Fensterposition relativ zum Monitor (logische px). → `system://wallpaper` bei Wallpaperwechsel (`WM_SETTINGCHANGE` mit `SPI_SETDESKWALLPAPER`), Monitor- oder Positionsänderung. |
 | `system_fonts` | Familiennamen der Systemschriften (DirectWrite-Systemkollektion), sortiert, eindeutig. |
 | `system_monitors` | `EnumDisplayMonitors` + `GetMonitorInfoW` + Anzeigename → `MonitorInfo[]` (`index` = Reihenfolge, wie sie `island.monitor` verwendet). |
+| → `system://presence` | `away: true`, sobald die Sitzung gesperrt wird (`WTSRegisterSessionNotification` → `WM_WTSSESSION_CHANGE` mit `WTS_SESSION_LOCK`: Win+L, Sperrbildschirm, Benutzerwechsel) oder der Rechner schläft (`PBT_APMSUSPEND`; für Modern Standby zusätzlich `RegisterSuspendResumeNotification`). `away: false` erst, wenn beides vorbei ist – Aufwachen auf dem Sperrbildschirm bleibt „weg“ bis zum Entsperren. Nur bei Änderung; `since` = Beginn des Zustands. Der Pomodoro hält damit die Fokuszeit an (Pausen laufen weiter). Logik ohne Windows-Abhängigkeit: `rice_core::presence`. |
+| → `system://watching` | `watching: true`, solange das Vordergrundfenster seinen Monitor füllt und sein Programm Ton abspielt (Film, Video, Spiel). Vollbild: Fensterrechteck deckt den Monitor und das Fenster ist nicht bloß maximiert (ohne Titelleiste oder nicht `IsZoomed` – maximierte Fenster decken bei automatisch ausgeblendeter Taskleiste auch alles ab) oder `QUNS_RUNNING_D3D_FULL_SCREEN`; Store-Apps über ihr `Windows.UI.Core.CoreWindow`. Ton: eine aktive Audio-Sitzung (`IAudioSessionManager2`, alle aktiven Ausgabegeräte) eines Prozesses mit derselben `.exe` – Browser spielen Ton aus Hilfsprozessen. Ein Thread schaut alle 2 s nach; die Audio-Sitzungen liest er nur, solange ein Fenster den Monitor füllt. Gilt erst nach 4 s Wiedergabe und endet nach 8 s Stille, `since` = tatsächlicher Beginn bzw. letzte Wiedergabe (`rice_core::presence::WatchTracker`). Nur bei Änderung. Der Pomodoro hält damit die Fokuszeit an. |
 | `island_configure { width, height }` | Fenstergröße setzen (logische px) und neu positionieren. |
 | `island_set_hit_regions { rects }` | Siehe §3.1. |
 | `island_set_expanded { expanded }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). |
@@ -349,6 +351,24 @@ Sitzungen.
 - Die Island nimmt in den ersten 500 ms einer neuen Anfrage keine Klicks an (`--agent-arm-delay`).
 - Der Deinstaller entfernt die Hooks (`rice.exe --disconnect-agents`).
 
+### Automationen (`rice.exe --action`)
+
+Andere Programme lösen Aktionen aus (`rice.exe --action pomodoro.start`); wann, entscheiden sie selbst. Nutzung,
+Aktionen und Exit-Codes: `docs/AUTOMATION.md`.
+
+| Command / Event | Verhalten |
+|---|---|
+| → `actions://run` | `{ id, action }`: Die Island führt die Aktion aus und antwortet mit `actions_done`. |
+| `actions_done { id, outcome }` | `outcome` `done` oder `unchanged`; rice meldet es dem aufrufenden Prozess. Antwortet die Island nicht binnen 3 s (lädt noch), bekommt er „nicht bereit“ (Exit-Code 1). Späte Antworten werden verworfen. |
+
+- Pipe `\\.\pipe\rice-actions-<Sitzung>` (Entwicklung: `-dev`) mit denselben Regeln wie die Agent-Pipe (nur der
+  Benutzer, keine entfernten Clients, erste Instanz exklusiv, Client prüft per `GetNamedPipeServerProcessId`, dass
+  dieselbe `rice.exe` antwortet). Gemeinsamer Code: `src-tauri/src/ipc.rs`.
+- Protokoll: eine JSON-Zeile je Verbindung `{"v":1,"action":"pomodoro.start"}`, Antwort
+  `"done"|"unchanged"|"not_ready"|"rejected"` (`rice_core::actions`). Unbekannte Aktionen lehnt schon die
+  Befehlszeile ab (Exit-Code 2), andere Protokollversionen der Server (`rejected`).
+- Aktionen steuern nur rice selbst; sie starten keine Programme.
+
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
 | Command / Event | Verhalten |
@@ -381,7 +401,7 @@ Frontend selbst aus `calendar_events` (Vorlauf in `settings.calendar.reminderLea
 ## 5. Was das Frontend selbst erledigt (nicht im Backend bauen)
 
 Timer, Stoppuhr, Wecker, Pomodoro und Alarmtöne (Wecker und Pomodoro-Rhythmus werden über `settings.timers`
-gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster), Erinnerungen an Termine, Theme-Anwendung und
+gespeichert; das Backend öffnet für den Pomodoro nur die Pausenfenster und meldet `system://presence` und `system://watching`), Erinnerungen an Termine, Theme-Anwendung und
 Theme-Editor (inkl. Erzeugung der `theme.css`), Glas-Vorrendern aus der Wallpaper-Data-URL und der Liquid-Glass-Shader,
 Farbextraktion aus Cover/Wallpaper, Übersetzungen (Deutsch/Englisch), „Nicht stören“ (unterdrückt Island-Banner).
 

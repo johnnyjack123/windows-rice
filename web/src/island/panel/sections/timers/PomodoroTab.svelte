@@ -78,6 +78,16 @@
       <span></span>
       <Switch checked={cfg.autoStartFocus} label={p.autoStartFocus} onchange={(v) => set({ autoStartFocus: v })} />
     </div>
+    <div class="row">
+      <span class="row__title">{p.pauseWhenAway}</span>
+      <span></span>
+      <Switch checked={cfg.pauseWhenAway} label={p.pauseWhenAway} onchange={(v) => set({ pauseWhenAway: v })} />
+    </div>
+    <div class="row">
+      <span class="row__title">{p.pauseWhileWatching}</span>
+      <span></span>
+      <Switch checked={cfg.pauseWhileWatching} label={p.pauseWhileWatching} onchange={(v) => set({ pauseWhileWatching: v })} />
+    </div>
   </div>
 {:else}
   <div class="pomo">

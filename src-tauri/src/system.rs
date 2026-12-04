@@ -1,5 +1,6 @@
 //! Appearance, wallpaper, monitors and fonts, plus the reaction to system
-//! notifications (settings, displays, window movement).
+//! notifications (settings, displays, window movement, lock and sleep) and
+//! the watch for a film in full screen.
 
 use crate::banners;
 use crate::breaks;
@@ -7,16 +8,21 @@ use crate::display;
 use crate::island;
 use crate::power;
 use crate::state::{AppState, Locked};
-use rice_core::contract::{Appearance, MonitorInfo, WallpaperFit, WallpaperInfo, events};
+use rice_core::contract::{Appearance, MonitorInfo, Presence, WallpaperFit, WallpaperInfo, Watching, events};
 use rice_core::geometry::{self, PhysRect};
+use rice_core::presence::{PresenceTracker, SessionSignal, WatchTracker};
 use rice_core::{BackendError, BackendResult};
 use rice_services::imaging::{self, Scaling};
 use rice_win::events::{SystemChange, SystemEvent};
 use rice_win::wallpaper::WallpaperSource;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-use std::time::SystemTime;
+use std::thread;
+use std::time::{Duration, Instant, SystemTime};
 use tauri::{AppHandle, Emitter, Manager};
+
+/// How often the watch for a full-screen player looks.
+const WATCH_EVERY: Duration = Duration::from_secs(2);
 
 /// Last values sent to the frontend and the encoded wallpaper.
 #[derive(Default)]
@@ -25,6 +31,8 @@ pub struct SystemState {
     wallpaper_sent: Mutex<Option<WallpaperInfo>>,
     /// Encoding a wallpaper takes a moment; concurrent requests wait for one result.
     wallpaper_cache: tokio::sync::Mutex<Option<(WallpaperKey, Option<String>)>>,
+    /// Locked or asleep (the pomodoro pauses its focus time meanwhile).
+    presence: Mutex<PresenceTracker>,
 }
 
 /// Identifies an encoded wallpaper: same file, same version, same target size.
@@ -50,7 +58,52 @@ pub fn start(app: &AppHandle) -> std::io::Result<()> {
         SystemEvent::SessionEnding => banners::shutdown(),
         // `rice.exe --quit` from the installer.
         SystemEvent::QuitRequested => handle.exit(0),
-    })
+        SystemEvent::Session(signal) => on_session(&handle, signal),
+    })?;
+    spawn_watch(app.clone())
+}
+
+/// Sends `system://watching` while a full-screen app in front plays sound
+/// (the pomodoro pauses its focus time meanwhile). Looking is cheap: the
+/// audio sessions are only read while a window fills its monitor.
+fn spawn_watch(app: AppHandle) -> std::io::Result<()> {
+    thread::Builder::new().name("rice-watching".into()).spawn(move || {
+        let _com = rice_win::com::ComGuard::mta();
+        let watching = match rice_win::watching::Watching::new() {
+            Ok(watching) => watching,
+            Err(error) => {
+                log::warn!("system: no watch for full-screen players ({error})");
+                return;
+            }
+        };
+        let start = Instant::now();
+        let mut tracker = WatchTracker::default();
+        loop {
+            thread::sleep(WATCH_EVERY);
+            let player = watching.fullscreen_player();
+            let now = u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX);
+            let Some((state, since)) = tracker.observe(now, player.is_some()) else {
+                continue;
+            };
+            match player.as_deref().and_then(std::path::Path::file_name) {
+                Some(program) if state => log::info!("system: watching full screen ({})", program.to_string_lossy()),
+                _ => log::info!("system: watching {state}"),
+            }
+            let ago = i64::try_from(now.saturating_sub(since)).unwrap_or(0);
+            let since = rice_core::time::iso_local(rice_core::time::now_unix_ms() - ago);
+            let _ = app.emit(events::WATCHING, Watching { watching: state, since });
+        }
+    })?;
+    Ok(())
+}
+
+/// Sends `system://presence` when the user leaves (lock, sleep) or comes back.
+fn on_session(app: &AppHandle, signal: SessionSignal) {
+    let change = app.state::<AppState>().system.presence.locked().apply(signal);
+    log::info!("system: session {signal:?}");
+    if let Some(away) = change {
+        let _ = app.emit(events::PRESENCE, Presence { away, since: rice_core::time::now_iso() });
+    }
 }
 
 fn on_change(app: &AppHandle, change: SystemChange) {

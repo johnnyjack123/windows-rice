@@ -122,6 +122,10 @@ export interface PomodoroSettings {
   autoStartFocus: boolean;
   /** "notify": the island announces the break; "overlay": a full-screen break window covers every monitor. */
   breakMode: 'notify' | 'overlay';
+  /** Focus time stops while the user is away (`system://presence`); breaks keep running. */
+  pauseWhenAway: boolean;
+  /** Focus time stops while a full-screen app plays sound (`system://watching`); breaks keep running. */
+  pauseWhileWatching: boolean;
 }
 
 /** All persisted settings. The backend stores them as JSON or TOML. */
@@ -305,6 +309,21 @@ export interface PowerState {
   updatePending: boolean;
 }
 
+/** Whether the user is at the computer. */
+export interface Presence {
+  /** The session is locked (Win+L, lock screen) or the computer sleeps. */
+  away: boolean;
+  /** When this state began. */
+  since: Iso;
+}
+
+/** Whether the user watches something: the app in front fills its monitor and plays sound (film, video, game). */
+export interface Watching {
+  watching: boolean;
+  /** When this state began (the backend confirms it a few seconds later). */
+  since: Iso;
+}
+
 /** Session actions of the power menu; `update_*` install pending updates first. */
 export type PowerAction = 'lock' | 'sleep' | 'signout' | 'restart' | 'shutdown' | 'update_restart' | 'update_shutdown';
 
@@ -432,6 +451,21 @@ export interface AgentIntegration {
   available: boolean;
   connected: boolean;
 }
+
+// ── Automation (rice.exe --action) ───────────────────────────────────────
+
+/** An action other programs trigger with `rice.exe --action <name>` (docs/AUTOMATION.md). */
+export type RiceAction = 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop';
+
+/** What carrying out an action changed; `unchanged` = nothing to do (e.g. `pomodoro.start` while a pomodoro runs). */
+export type ActionOutcome = 'done' | 'unchanged';
+
+/** The island carries out an action and answers with `actions_done`. */
+export interface ActionRun {
+  id: string;
+  action: RiceAction;
+}
+
 
 // ── Calendar & tasks (CalDAV, Nextcloud) ─────────────────────────────────
 
@@ -594,6 +628,9 @@ export interface Commands {
   agents_connect: { args: { id: AgentId }; result: AgentIntegration };
   agents_disconnect: { args: { id: AgentId }; result: AgentIntegration };
 
+  /** The island's answer to `actions://run`; rice reports it to the calling program (late answers are dropped). */
+  actions_done: { args: { id: string; outcome: ActionOutcome }; result: void };
+
   calendar_accounts: { args: void; result: CalendarAccount[] };
   calendar_add_account: { args: { name: string; url: string; user: string; password: string }; result: CalendarAccount };
   calendar_remove_account: { args: { id: string }; result: void };
@@ -618,6 +655,10 @@ export interface Events {
   'theme://user-changed': UserTheme[];
   'system://appearance': Appearance;
   'system://wallpaper': WallpaperInfo;
+  /** The user left (session locked, computer asleep) or came back; sent on change only. */
+  'system://presence': Presence;
+  /** A full-screen app in front started or stopped playing sound; sent on change only. */
+  'system://watching': Watching;
 
   'island://occlusion': Occlusion;
   /** Cursor pushes against the top edge in the island zone (true) or left it (false). */
@@ -650,6 +691,9 @@ export interface Events {
   /** A request was answered here, in the terminal, or the agent stopped waiting. */
   'agents://resolved': { id: string };
   'agents://status': AgentStatus;
+
+  /** Another program triggered an action (`rice.exe --action`); answer within 3 s with `actions_done`. */
+  'actions://run': ActionRun;
 
   'calendar://accounts': CalendarAccount[];
   /** Events or tasks changed after a sync; the UI refetches its range. */

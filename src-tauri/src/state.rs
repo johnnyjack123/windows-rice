@@ -1,6 +1,7 @@
 //! Shared application state (managed by Tauri, reachable from every thread
 //! through `AppHandle::state`).
 
+use crate::actions::Actions;
 use crate::agents::Agents;
 use crate::audio::Audio;
 use crate::bluetooth::Bluetooth;
@@ -67,6 +68,7 @@ pub struct AppState {
     pub bluetooth: Bluetooth,
     pub notifications: Notifications,
     pub agents: Agents,
+    pub actions: Actions,
     pub calendar: Calendars,
     /// Invisible owner of the island and break windows (keeps them out of Alt+Tab).
     pub owner: isize,
