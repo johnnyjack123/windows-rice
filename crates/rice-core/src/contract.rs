@@ -252,6 +252,25 @@ pub struct PowerState {
     pub update_pending: bool,
 }
 
+/// Whether the user is at the computer (`system://presence`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Presence {
+    /// The session is locked or the computer sleeps.
+    pub away: bool,
+    /// When this state began (ISO 8601).
+    pub since: String,
+}
+
+/// Whether a full-screen app in front plays sound (`system://watching`).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Watching {
+    pub watching: bool,
+    /// When this state began (ISO 8601).
+    pub since: String,
+}
+
 /// Session action of `power_action`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -536,6 +555,69 @@ pub struct AgentIntegration {
     pub connected: bool,
 }
 
+/// An action other programs trigger with `rice.exe --action <name>`
+/// (docs/AUTOMATION.md); the island carries it out.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum RiceAction {
+    /// Starts a pomodoro unless one is in progress.
+    #[serde(rename = "pomodoro.start")]
+    PomodoroStart,
+    #[serde(rename = "pomodoro.pause")]
+    PomodoroPause,
+    /// Continues a paused phase or starts the one that waits.
+    #[serde(rename = "pomodoro.resume")]
+    PomodoroResume,
+    #[serde(rename = "pomodoro.skip")]
+    PomodoroSkip,
+    #[serde(rename = "pomodoro.stop")]
+    PomodoroStop,
+}
+
+impl RiceAction {
+    /// Every action, in the order the docs list them.
+    pub const ALL: [Self; 5] =
+        [Self::PomodoroStart, Self::PomodoroPause, Self::PomodoroResume, Self::PomodoroSkip, Self::PomodoroStop];
+
+    /// Its name on the command line and in `actions://run`.
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::PomodoroStart => "pomodoro.start",
+            Self::PomodoroPause => "pomodoro.pause",
+            Self::PomodoroResume => "pomodoro.resume",
+            Self::PomodoroSkip => "pomodoro.skip",
+            Self::PomodoroStop => "pomodoro.stop",
+        }
+    }
+
+    /// The action called `name`, if there is one.
+    pub fn parse(name: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|action| action.name() == name)
+    }
+}
+
+/// What carrying out an action changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ActionOutcome {
+    Done,
+    /// Nothing to do, e.g. `pomodoro.start` while a pomodoro runs.
+    Unchanged,
+}
+
+/// `actions://run`: the island carries out `action` and answers with `actions_done`.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct ActionRun {
+    pub id: String,
+    pub action: RiceAction,
+}
+
+/// `actions_done`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct ActionDoneArgs {
+    pub id: String,
+    pub outcome: ActionOutcome,
+}
+
 /// `agents_respond`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct AgentRespondArgs {
@@ -814,6 +896,8 @@ pub mod events {
     pub const THEMES_CHANGED: &str = "theme://user-changed";
     pub const APPEARANCE: &str = "system://appearance";
     pub const WALLPAPER: &str = "system://wallpaper";
+    pub const PRESENCE: &str = "system://presence";
+    pub const WATCHING: &str = "system://watching";
     pub const ISLAND_OCCLUSION: &str = "island://occlusion";
     pub const ISLAND_EDGE: &str = "island://edge";
     pub const ISLAND_CURSOR: &str = "island://cursor";
@@ -835,6 +919,7 @@ pub mod events {
     pub const AGENTS_REQUEST: &str = "agents://request";
     pub const AGENTS_RESOLVED: &str = "agents://resolved";
     pub const AGENTS_STATUS: &str = "agents://status";
+    pub const ACTIONS_RUN: &str = "actions://run";
     pub const CALENDAR_ACCOUNTS: &str = "calendar://accounts";
     pub const CALENDAR_CHANGED: &str = "calendar://changed";
     pub const TASKS_CHANGED: &str = "tasks://changed";

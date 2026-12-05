@@ -30,7 +30,12 @@ function setup(pomodoro: Partial<PomodoroSettings> = {}) {
   const timers = new TimersStore(settings, patch);
   const store = new PomodoroStore(settings, transport, timers);
   const commands = (): string[] => calls.map(([c]) => c);
-  return { store, timers, calls, commands, emit: (event: string) => listeners.get(event)?.(null) };
+  const emit = (event: string, payload: unknown = null): void => listeners.get(event)?.(payload);
+  /** The session locks or unlocks; `ago` ms ago (the event may arrive late). */
+  const presence = (away: boolean, ago = 0): void => emit('system://presence', { away, since: new Date(Date.now() - ago).toISOString() });
+  /** A full-screen app starts or stops playing sound; `ago` ms ago (the backend confirms it late). */
+  const watch = (watching: boolean, ago = 0): void => emit('system://watching', { watching, since: new Date(Date.now() - ago).toISOString() });
+  return { store, timers, calls, commands, emit, presence, watch };
 }
 
 beforeEach(() => {
@@ -108,6 +113,90 @@ describe('pomodoro', () => {
     emit('break://finished');
     expect(store.state).toMatchObject({ phase: 'focus', status: 'running' });
     expect(timers.ringing).toBeNull();
+  });
+
+  it('stops the focus time while the PC is locked and resumes on unlock', () => {
+    const { store, presence } = setup({ focusMinutes: 25 });
+    store.start();
+    vi.advanceTimersByTime(10 * MIN);
+    presence(true);
+    expect(store.state.status).toBe('paused');
+    vi.advanceTimersByTime(60 * MIN);
+    presence(false);
+    expect(store.state.status).toBe('running');
+    expect(store.remaining).toBe(15 * MIN);
+  });
+
+  it('counts from the moment the user left when the event arrives late', () => {
+    const { store, presence } = setup({ focusMinutes: 25 });
+    store.start();
+    vi.advanceTimersByTime(10 * MIN);
+    // Delivered only after waking up, two minutes after the computer went to sleep.
+    presence(true, 2 * MIN);
+    expect(store.remaining).toBe(17 * MIN);
+  });
+
+  it('lets breaks run while away and holds the next focus until the user is back', () => {
+    const { store, presence } = setup({ shortBreakMinutes: 5, autoStartFocus: true });
+    store.start();
+    store.skip();
+    presence(true);
+    expect(store.state).toMatchObject({ phase: 'short', status: 'running' });
+
+    vi.advanceTimersByTime(5 * MIN + 300);
+    expect(store.state).toMatchObject({ phase: 'focus', status: 'paused' });
+    expect(store.remaining).toBe(25 * MIN);
+
+    vi.advanceTimersByTime(10 * MIN);
+    presence(false);
+    expect(store.state).toMatchObject({ phase: 'focus', status: 'running' });
+    expect(store.remaining).toBe(25 * MIN);
+  });
+
+  it('keeps a pause made by hand and respects the setting', () => {
+    const manual = setup();
+    manual.store.start();
+    manual.store.pause();
+    manual.presence(true);
+    manual.presence(false);
+    expect(manual.store.state.status).toBe('paused');
+
+    const off = setup({ pauseWhenAway: false });
+    off.store.start();
+    off.presence(true);
+    expect(off.store.state.status).toBe('running');
+  });
+
+  it('holds the focus time while a film plays in full screen', () => {
+    const { store, watch } = setup({ focusMinutes: 25 });
+    store.start();
+    vi.advanceTimersByTime(10 * MIN);
+    // Confirmed four seconds after the film started.
+    watch(true, 4000);
+    expect(store.state.status).toBe('paused');
+    expect(store.remaining).toBe(15 * MIN + 4000);
+
+    vi.advanceTimersByTime(90 * MIN);
+    // Confirmed eight seconds after the film stopped: those count as focus again.
+    watch(false, 8000);
+    expect(store.state.status).toBe('running');
+    expect(store.remaining).toBe(15 * MIN + 4000 - 8000);
+  });
+
+  it('resumes only once the user is back and the film is over', () => {
+    const { store, presence, watch } = setup();
+    store.start();
+    watch(true);
+    presence(true);
+    watch(false);
+    expect(store.state.status).toBe('paused');
+    presence(false);
+    expect(store.state.status).toBe('running');
+
+    const off = setup({ pauseWhileWatching: false });
+    off.store.start();
+    off.watch(true);
+    expect(off.store.state.status).toBe('running');
   });
 
   it('stops cleanly from anywhere', () => {

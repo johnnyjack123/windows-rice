@@ -1,6 +1,7 @@
 //! Every command of `web/src/backend/contract.ts`. Commands with input take
 //! one parameter named `args`; all are async so they never block the UI thread.
 
+mod actions;
 mod agents;
 mod app;
 mod calendar;
@@ -84,6 +85,7 @@ commands![
     agents::agents_list,
     agents::agents_connect,
     agents::agents_disconnect,
+    actions::actions_done,
     calendar::calendar_accounts,
     calendar::calendar_add_account,
     calendar::calendar_remove_account,
@@ -148,6 +150,8 @@ mod tests {
             events::THEMES_CHANGED,
             events::APPEARANCE,
             events::WALLPAPER,
+            events::PRESENCE,
+            events::WATCHING,
             events::ISLAND_OCCLUSION,
             events::ISLAND_EDGE,
             events::ISLAND_CURSOR,
@@ -169,6 +173,7 @@ mod tests {
             events::AGENTS_REQUEST,
             events::AGENTS_RESOLVED,
             events::AGENTS_STATUS,
+            events::ACTIONS_RUN,
             events::CALENDAR_ACCOUNTS,
             events::CALENDAR_CHANGED,
             events::TASKS_CHANGED,
@@ -176,5 +181,15 @@ mod tests {
         for name in used {
             assert!(declared.contains(name), "{name} is not in contract.ts");
         }
+    }
+
+    #[test]
+    fn action_names_match_the_contract() {
+        let source = contract();
+        let start = source.find("export type RiceAction =").expect("RiceAction exists");
+        let union = &source[start..start + source[start..].find(';').expect("RiceAction ends")];
+        let declared: BTreeSet<&str> = union.split('\'').skip(1).step_by(2).collect();
+        let known: BTreeSet<&str> = rice_core::contract::RiceAction::ALL.iter().map(|action| action.name()).collect();
+        assert_eq!(declared, known);
     }
 }

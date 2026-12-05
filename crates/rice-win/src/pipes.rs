@@ -1,6 +1,7 @@
 //! Named-pipe helpers for the coding-agent bridge (docs/BACKEND.md §4
-//! "Coding-Agents"): a name per Windows session, a security descriptor that
-//! admits only the current user, and the program behind a pipe.
+//! "Coding-Agents") and `rice.exe --action` (docs/AUTOMATION.md): a name per
+//! Windows session, a security descriptor that admits only the current user,
+//! and the program behind a pipe.
 
 use std::ffi::c_void;
 use std::os::windows::io::AsRawHandle;
@@ -19,11 +20,20 @@ use windows::core::{HSTRING, PWSTR};
 /// their own, so `pnpm tauri dev` and the installed rice never answer each
 /// other's hooks.
 pub fn agent_pipe_name() -> String {
+    session_pipe("agents")
+}
+
+/// Pipe for `rice.exe --action` (same rules as [`agent_pipe_name`]).
+pub fn action_pipe_name() -> String {
+    session_pipe("actions")
+}
+
+fn session_pipe(kind: &str) -> String {
     let mut session = 0u32;
     // SAFETY: out-pointer to a local.
     let _ = unsafe { ProcessIdToSessionId(GetCurrentProcessId(), &mut session) };
     let suffix = if cfg!(debug_assertions) { "-dev" } else { "" };
-    format!(r"\\.\pipe\rice-agents-{session}{suffix}")
+    format!(r"\\.\pipe\rice-{kind}-{session}{suffix}")
 }
 
 /// `SECURITY_ATTRIBUTES` that admit only the current user (and SYSTEM).

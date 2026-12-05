@@ -2,8 +2,13 @@
  * Pomodoro: focus sessions and breaks in a cycle that ends with a long
  * break. Owned by the island window like the other clock features; the
  * full-screen break window only displays what this store sends it.
+ *
+ * Focus time only counts while the user is at work: a lock or sleep
+ * (`system://presence`) or a film in full screen (`system://watching`)
+ * holds it, and the end of that resumes it. Breaks keep running, since
+ * being away is what a break is for.
  */
-import type { BreakOverlay, PomodoroSettings, Settings } from '$backend/contract';
+import type { BreakOverlay, Iso, PomodoroSettings, Settings } from '$backend/contract';
 import type { Transport } from '$backend/transport';
 import { playSignal } from './sound';
 import type { TimersStore } from './timers.svelte';
@@ -77,6 +82,14 @@ export class PomodoroStore {
   private ticker: ReturnType<typeof setInterval> | null = null;
   /** The break window is showing. */
   private overlayOpen = false;
+  /** The session is locked or the computer sleeps. */
+  private away = false;
+  /** A full-screen app in front plays sound. */
+  private watching = false;
+  /** The focus countdown was paused because the user left or watches something, not by hand. */
+  private held = false;
+  /** Epoch ms when that hold began. */
+  private heldAt = 0;
 
   /**
    * @param settings - Returns current settings.
@@ -89,6 +102,16 @@ export class PomodoroStore {
     private readonly signals: TimersStore,
   ) {
     transport.listen('break://finished', () => this.leaveBreak());
+    transport.listen('system://presence', ({ away, since }) => {
+      this.onActivity(() => {
+        this.away = away;
+      }, since);
+    });
+    transport.listen('system://watching', ({ watching, since }) => {
+      this.onActivity(() => {
+        this.watching = watching;
+      }, since);
+    });
   }
 
   /** Current pomodoro settings. */
@@ -146,6 +169,7 @@ export class PomodoroStore {
 
   /** Pauses the countdown. */
   pause(): void {
+    this.held = false;
     const s = this.state;
     if (s.status !== 'running' || s.endsAt === null) {
       return;
@@ -156,6 +180,7 @@ export class PomodoroStore {
 
   /** Continues a paused countdown. */
   resume(): void {
+    this.held = false;
     const s = this.state;
     if (s.status !== 'paused') {
       return;
@@ -181,6 +206,7 @@ export class PomodoroStore {
 
   /** Stops the cycle. */
   stop(): void {
+    this.held = false;
     this.signals.clearSignal(POMODORO_SIGNAL);
     this.state = { ...IDLE };
     this.stopTicker();
@@ -189,7 +215,70 @@ export class PomodoroStore {
 
   private begin(phase: PomodoroPhase, round: number): void {
     const duration = this.lengthOf(phase);
+    this.held = false;
     this.state = { phase, status: 'running', endsAt: Date.now() + duration, remaining: duration, duration, round };
+    this.ensureTicker();
+    this.syncOverlay();
+    if (this.holding) {
+      // A break ended while the user is away: the next focus waits for them.
+      this.hold(Date.now());
+    }
+  }
+
+  /** Whether focus time should stand still right now. */
+  private get holding(): boolean {
+    const c = this.config;
+    return (this.away && c.pauseWhenAway) || (this.watching && c.pauseWhileWatching);
+  }
+
+  /**
+   * The user left or came back, or started or stopped watching something.
+   *
+   * @param update - Records the change.
+   * @param since - When it happened (the event may arrive late, e.g. after waking up).
+   */
+  private onActivity(update: () => void, since: Iso): void {
+    const before = this.holding;
+    update();
+    const after = this.holding;
+    const parsed = Date.parse(since);
+    const at = Number.isFinite(parsed) ? Math.min(parsed, Date.now()) : Date.now();
+    if (after && !before) {
+      // A stale flag must never resume a pause the user made by hand.
+      this.held = false;
+      this.hold(at);
+    } else if (before && !after && this.held) {
+      this.release(at);
+    }
+  }
+
+  /**
+   * Freezes a running focus session as it was when the user left.
+   *
+   * @param at - Epoch ms when the user left.
+   */
+  private hold(at: number): void {
+    const s = this.state;
+    if (s.phase !== 'focus' || s.status !== 'running' || s.endsAt === null) {
+      return;
+    }
+    this.state = { ...s, status: 'paused', remaining: Math.min(s.duration, Math.max(0, s.endsAt - at)), endsAt: null };
+    this.held = true;
+    this.heldAt = at;
+  }
+
+  /**
+   * Continues a held focus session from the moment the reason ended.
+   *
+   * @param at - Epoch ms when the user came back or the film stopped.
+   */
+  private release(at: number): void {
+    this.held = false;
+    const s = this.state;
+    if (s.status !== 'paused') {
+      return;
+    }
+    this.state = { ...s, status: 'running', endsAt: Math.max(at, this.heldAt) + s.remaining };
     this.ensureTicker();
     this.syncOverlay();
   }

@@ -5,6 +5,7 @@
 // No console window in release builds.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod actions;
 mod agent_hook;
 mod agents;
 mod audio;
@@ -18,6 +19,7 @@ mod commands;
 mod config;
 mod display;
 mod hotkey;
+mod ipc;
 mod island;
 mod media;
 mod network;
@@ -45,6 +47,15 @@ fn main() {
     if let Some(position) = args.iter().position(|arg| arg == rice_core::agents::HOOK_FLAG) {
         agent_hook::run(args.get(position + 1).map_or("", String::as_str));
         return;
+    }
+    // For automations (AutoHotkey, Task Scheduler …): one action in the running rice.
+    match rice_core::actions::from_args(&args) {
+        Ok(Some(action)) => std::process::exit(actions::run_cli(action)),
+        Ok(None) => {}
+        Err(message) => {
+            eprintln!("rice: {message}");
+            std::process::exit(rice_core::actions::EXIT_UNKNOWN);
+        }
     }
     // For the uninstaller: take rice's hooks out of the agents' settings.
     if flag("--disconnect-agents") {
@@ -134,6 +145,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         bluetooth: bluetooth::Bluetooth::default(),
         notifications: notifications::Notifications::default(),
         agents: agents::Agents::default(),
+        actions: actions::Actions::default(),
         calendar: calendars,
         owner,
         watchers: Mutex::new(Vec::new()),
@@ -150,6 +162,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     calendar::start(app);
     notifications::start(app);
     agents::start(app);
+    actions::start(app);
     power::check_updates(app);
     autostart::repair();
     log::info!("rice {} started; config in {}", app.package_info().version, app.state::<AppState>().paths.config_dir.display());
