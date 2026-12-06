@@ -80,13 +80,14 @@ export function connectWindow(ctx: IslandContext, state: IslandWindowState): () 
       untrack(() => controller.setHidden(hidden));
     });
 
-    // The window must fit the largest panel of the active theme.
+    // The window must fit the largest panel of the active theme below the island's distance from the top.
     $effect(() => {
       void engine.version;
+      const top = backend.settings.value.island.offsetTop;
       untrack(() => {
         const cs = getComputedStyle(document.documentElement);
         const width = (parseFloat(cs.getPropertyValue('--panel-width')) || 800) + 96;
-        const height = (parseFloat(cs.getPropertyValue('--island-top')) || 10) + (parseFloat(cs.getPropertyValue('--panel-height')) || 556) + 96;
+        const height = top + (parseFloat(cs.getPropertyValue('--panel-height')) || 556) + 96;
         const size = { width: Math.ceil(width), height: Math.ceil(height) };
         // Theme edits bump the version constantly; resizing a native window each time is expensive.
         const key = `${size.width}x${size.height}`;

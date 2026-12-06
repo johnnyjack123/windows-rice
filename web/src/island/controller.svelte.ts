@@ -59,6 +59,7 @@ interface Tokens {
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const finiteOr = (v: number, fallback: number): number => (Number.isFinite(v) ? v : fallback);
 
 /** Hover delays (ms, before the lab time scale). */
 const PREVIEW_OPEN = 420;
@@ -395,7 +396,8 @@ export class IslandController {
     // 0 is a valid radius (square islands), so only a missing value falls back to a pill.
     const radius = parseFloat(cs.getPropertyValue('--radius-island'));
     this.tokens = {
-      top: parseFloat(cs.getPropertyValue('--island-top')) || 10,
+      // 0 is a valid distance (island flush with the edge).
+      top: finiteOr(parseFloat(cs.getPropertyValue('--island-top')), 10),
       bubbleSize: size,
       bubbleGap: parseFloat(cs.getPropertyValue('--island-bubble-gap')) || 8,
       bubbleRadius: Math.min(Number.isFinite(radius) ? radius : 999, size / 2),

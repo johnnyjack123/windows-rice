@@ -146,6 +146,21 @@
     });
   });
 
+  // The distance from the top edge is a setting, not a theme value. Only a
+  // real change touches the root: every root style write restyles the page.
+  let appliedTop: number | null = null;
+  $effect(() => {
+    const top = backend.settings.value.island.offsetTop;
+    if (top === appliedTop) {
+      return;
+    }
+    appliedTop = top;
+    untrack(() => {
+      document.documentElement.style.setProperty('--island-top', `${top}px`);
+      controller.onThemeChange();
+    });
+  });
+
   function click(e: MouseEvent): void {
     if (controller.expanded || (e.target as Element).closest('button, [role="slider"], .bubble-content')) {
       return;

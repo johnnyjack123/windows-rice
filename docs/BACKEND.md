@@ -655,8 +655,6 @@ Vertrag stehen.
 - Noch am echten System zu prüfen: ob der Listener Mitteilungen klassischer Desktop-Apps (Discord, Outlook, Signal)
   sieht und ob `NotificationChanged` für rice feuert (sonst greift das 2-s-Polling automatisch).
 
-- Das Frontend setzt `settings.island.offsetTop` noch nicht um (`--island-top` ist ein festes Token). Das Backend nutzt
-  den Wert nur für die Island-Zone.
 - Der Standard-Hotkey `Super+Alt+Space` kann belegt sein (z. B. PowerToys Command Palette); das Backend loggt dann eine
   Warnung, die Island funktioniert weiter.
 - Wenig freier Arbeitsspeicher: Der erste Build kompiliert die große `windows`-Crate; bei „Die Auslagerungsdatei ist zu
