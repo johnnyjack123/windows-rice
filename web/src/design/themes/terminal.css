@@ -214,6 +214,7 @@
   --break-breath-radius: 0;
   --break-breath-fill: transparent;
   --break-ring: var(--accent);
+  --break-control-radius: 0px;
 }
 [data-theme="terminal"] .break__backdrop {
   background: repeating-linear-gradient(
@@ -237,8 +238,7 @@
 [data-theme="terminal"] .break__dots i {
   border-radius: 0;
 }
-[data-theme="terminal"] .break__hold {
-  border-radius: 0;
+[data-theme="terminal"] :is(.break__hold, .break__media) {
   box-shadow: inset 0 0 0 1px var(--color-border-strong);
 }
 @keyframes terminal-cursor {

@@ -222,7 +222,7 @@
     inset 0 0 0 0.5px var(--glass-edge-low),
     var(--elevation-panel);
 }
-[data-theme="glass"] .break__hold {
+[data-theme="glass"] :is(.break__hold, .break__media) {
   background: var(--glass-tint);
   backdrop-filter: blur(16px) saturate(1.5);
   box-shadow: inset 0 1px 0.5px var(--glass-edge), inset 0 0 0 0.5px var(--glass-edge-low);

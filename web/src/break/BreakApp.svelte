@@ -5,6 +5,7 @@
   import { provideBackend, type Backend } from '$backend/index';
   import { provideEngine, type ThemeEngine } from '$design/engine.svelte';
   import { fmt, i18n } from '$i18n/i18n.svelte';
+  import Art from '$ui/Art.svelte';
   import Icon from '$ui/Icon.svelte';
   import { timeToken } from '$motion/time';
 
@@ -43,6 +44,12 @@
   let holding = $state(false);
   let inhale = $state(true);
   const b = $derived(i18n.m.breakScreen);
+  const m = $derived(i18n.m.media);
+  const media = backend.media;
+  const session = $derived(media.current);
+  /** Some players report only an app name; it stands in for a missing title. */
+  const trackTitle = $derived(session ? session.title || session.appName : '');
+  const trackSub = $derived(session?.title ? session.artist || session.appName : '');
   /** One tip per break, in whatever language is active. */
   const tipIndex = Math.floor(Math.random() * 64);
 
@@ -175,6 +182,28 @@
           <span class="break__hold-fill" aria-hidden="true"></span>
           <Icon name="fast_forward" />{b.hold}
         </button>
+      {/if}
+      {#if session}
+        <section class="break__media" aria-label={m.region}>
+          <Art src={session.artUrl} class="break__media-art" />
+          <div class="truncate">
+            <div class="break__media-title truncate">{trackTitle}</div>
+            {#if trackSub}
+              <div class="break__media-artist truncate">{trackSub}</div>
+            {/if}
+          </div>
+          <div class="break__media-controls">
+            <button class="icon-btn has-state" aria-label={m.previous} disabled={!session.canPrevious} onclick={() => void media.control('previous')}>
+              <Icon name="skip_previous" />
+            </button>
+            <button class="icon-btn has-state" aria-label={m.playPause} onclick={() => void media.control('toggle')}>
+              <Icon name={session.playing ? 'pause' : 'play_arrow'} />
+            </button>
+            <button class="icon-btn has-state" aria-label={m.next} disabled={!session.canNext} onclick={() => void media.control('next')}>
+              <Icon name="skip_next" />
+            </button>
+          </div>
+        </section>
       {/if}
     </footer>
   {/if}

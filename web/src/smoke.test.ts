@@ -203,6 +203,9 @@ describe('other windows', () => {
     const breakApp = mount(BreakApp, { target: document.body, props: { backend, engine } });
     await settle(60);
     expect(document.querySelector('.break__time')?.textContent).toMatch(/\d/);
+    // The current track with its controls, so music can be paused without leaving the break.
+    expect(document.querySelector('.break__media-title')?.textContent).toBe(backend.media.current?.title);
+    expect(document.querySelectorAll('.break__media .icon-btn').length).toBe(3);
     await backend.transport.invoke('break_show', { endsAt: now - 1, remaining: 0, duration: 300_000, kind: 'long', round: 4, rounds: 4 });
     await settle(60);
     expect(document.querySelector('.break__back')).not.toBeNull();

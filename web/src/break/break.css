@@ -210,8 +210,17 @@
   color: var(--break-fg);
   text-wrap: balance;
 }
+/* Exit in the middle, the media player in the free bottom-right corner (theme frames sit left and top). */
 .break__actions {
   position: relative;
+  justify-self: stretch;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-4);
+}
+.break__actions > :is(.break__hold, .break__back) {
+  grid-column: 2;
 }
 .break__hold {
   position: relative;
@@ -221,7 +230,7 @@
   height: calc(var(--control-height) + var(--space-3));
   padding: 0 var(--space-5);
   overflow: hidden;
-  border-radius: var(--radius-full);
+  border-radius: var(--break-control-radius);
   background: color-mix(in srgb, var(--break-fg) 8%, transparent);
   color: var(--break-fg-muted);
   font: var(--type-label);
@@ -246,6 +255,48 @@
   height: calc(var(--control-height) + var(--space-4));
   padding: 0 var(--space-6);
   font: var(--type-title);
+}
+
+/* ── Media player: what plays, play/pause and skip without leaving the break ── */
+.break__media {
+  grid-column: 3;
+  justify-self: end;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  max-width: min(100%, 40ch);
+  /* Same height and material as the hold button next to it. */
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-1);
+  border-radius: var(--break-control-radius);
+  background: color-mix(in srgb, var(--break-fg) 8%, transparent);
+  color: var(--break-fg);
+  animation: break-media-in var(--dur-medium) var(--ease-standard);
+}
+@keyframes break-media-in {
+  from { opacity: 0; }
+}
+.break__media-art {
+  width: calc(var(--control-height) + var(--space-1));
+  height: calc(var(--control-height) + var(--space-1));
+  border-radius: max(var(--radius-min), calc(var(--break-control-radius) - var(--space-1)));
+}
+.break__media-title {
+  font: var(--type-label);
+}
+.break__media-artist {
+  font: var(--type-caption);
+  color: color-mix(in srgb, currentColor var(--mix-muted), transparent);
+}
+.break__media-controls {
+  display: flex;
+  align-items: center;
+}
+.break__media .icon-btn {
+  color: inherit;
+}
+.break__media .icon-btn .ic {
+  --icon-fill: 1;
 }
 
 /* ── Reduced motion: still, but just as clear ─────────────────────────── */

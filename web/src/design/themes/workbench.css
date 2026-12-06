@@ -371,7 +371,7 @@
     inset: 24%;
     box-shadow: inset 0 0 0 var(--_line) var(--base-fg);
   }
-  :scope .break__hold {
+  :scope :is(.break__hold, .break__media) {
     background: transparent;
     color: var(--base-fg);
     box-shadow: inset 0 0 0 var(--_line) var(--accent);

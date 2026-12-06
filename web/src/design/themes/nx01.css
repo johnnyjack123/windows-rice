@@ -530,6 +530,7 @@
     --break-ring-track: color-mix(in srgb, var(--_line) 38%, transparent);
     --break-ring-width: 1.2;
     --break-breath-fill: color-mix(in srgb, var(--_sky) 7%, transparent);
+    --break-control-radius: var(--radius-control);
     padding:
       calc(var(--_m) + var(--_col) / 2 + var(--space-6))
       calc(var(--_m) + var(--space-8))
@@ -558,8 +559,7 @@
   :scope .break__track {
     stroke-dasharray: 0.004 0.006;
   }
-  :scope .break__hold {
-    border-radius: var(--radius-control);
+  :scope :is(.break__hold, .break__media) {
     background: var(--_key-dim);
     color: var(--_sky);
     box-shadow: inset 0 0 0 1px var(--_line-dim);

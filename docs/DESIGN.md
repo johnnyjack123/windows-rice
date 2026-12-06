@@ -408,7 +408,10 @@ Ein eigenes Fenster je Monitor (`break.html`, siehe BACKEND §3.3). Es soll zum 
 
 - **Aufbau:** Uhrzeit oben · Zifferblatt mit Atemkreis, Fortschrittsring und Countdown (`--type-break`) · Sessionpunkte ·
   ein Tipp für die Pause · unten „Gedrückt halten zum Überspringen“ (`--break-hold`, auch per Leertaste/Enter halten).
-  Ist die Pause vorbei: Haken, „Bereit für die nächste Runde?“ und „Weiter arbeiten“.
+  Ist die Pause vorbei: Haken, „Bereit für die nächste Runde?“ und „Weiter arbeiten“. Läuft Musik (oder ist sie nur
+  pausiert), sitzt rechts unten ein Mini-Player: Cover, Titel, Interpret, Zurück/Wiedergabe/Weiter. Er hat dieselbe Höhe
+  und dasselbe Material wie der Halte-Knopf; beide runden über `--break-control-radius`. Rechts unten, weil die
+  Rahmen der Zitat-Themes links und oben liegen.
 - **Bewegung:** Hintergrund blendet ein, Inhalte steigen gestaffelt auf, Ausgang ist ein Ausblenden. Der Atemkreis atmet
   in `--break-breath` (4 s ein, 4 s aus, Beschriftung wechselt mit), das Ambiente-Licht driftet langsam
   (`--break-drift`). Reduzierte Bewegung: beides steht still.

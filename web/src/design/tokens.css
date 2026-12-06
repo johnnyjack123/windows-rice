@@ -338,4 +338,5 @@
   --break-drift: 26s;                          /* slow drift of the ambient light */
   --ease-breath: cubic-bezier(0.45, 0, 0.55, 1);
   --break-hold: 1600ms;                        /* press-and-hold to skip */
+  --break-control-radius: var(--radius-full);  /* hold button and media player */
 }

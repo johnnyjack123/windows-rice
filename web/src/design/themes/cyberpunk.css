@@ -241,7 +241,7 @@
     corner-shape: bevel square;
   }
   /* Controls and rows: one cut, bottom-right. */
-  :scope :is(.tile, .btn, .chip, .tab, .seg, .seg__btn, .field, .select, .stepper, .time-input, .color-input, .row, .notif, .event-row, .timer-card, .alarm-row, .meter, .banner, .day-chip, .qa-btn, .agent-detail, .slider, .slider__track, .slider__fill, .settings-nav__item, .break__hold, .art, .media__art, .live-art) {
+  :scope :is(.tile, .btn, .chip, .tab, .seg, .seg__btn, .field, .select, .stepper, .time-input, .color-input, .row, .notif, .event-row, .timer-card, .alarm-row, .meter, .banner, .day-chip, .qa-btn, .agent-detail, .slider, .slider__track, .slider__fill, .settings-nav__item, .break__hold, .break__media, .art, .media__art, .live-art) {
     corner-shape: square square bevel square;
   }
   /* Small round things become octagons and diamonds. */
@@ -347,6 +347,7 @@
     --break-ring-width: 1.4;
     --break-breath-radius: 30%;
     --break-breath-fill: color-mix(in srgb, var(--accent) 5%, transparent);
+    --break-control-radius: var(--radius-control);
   }
   :scope[data-scheme="light"] .break {
     --break-orb-display: none;
@@ -380,8 +381,7 @@
   :scope .break.is-in .break__time {
     animation: cp-glitch 420ms steps(1, end) calc(var(--dur-medium) + var(--i, 0) * var(--stagger));
   }
-  :scope .break__hold {
-    border-radius: var(--radius-control);
+  :scope :is(.break__hold, .break__media) {
     background: transparent;
     box-shadow: inset 0 0 0 1px var(--color-border-strong);
   }
