@@ -4,7 +4,7 @@
 
 use crate::state::{AppState, Locked};
 use crate::system;
-use crate::webview::{BROWSER_ARGS, TITLE};
+use crate::webview::{self, BROWSER_ARGS, TITLE};
 use rice_core::contract::{EdgeState, Occlusion, Point, Rect, Size, events};
 use rice_core::edge::{EdgeInput, EdgeTracker};
 use rice_core::geometry::{self, PhysPoint, PhysRect};
@@ -28,6 +28,9 @@ const TICK: Duration = Duration::from_millis(16);
 const BLUR_GRACE: Duration = Duration::from_millis(40);
 /// `island://cursor` goes out at most every this many ms (~30 Hz).
 const CURSOR_EVERY_MS: u64 = 33;
+/// The compact island asks WebView2 to save memory after this long; long
+/// enough that reopening the panel right away finds everything warm.
+const LOW_MEMORY_AFTER: Duration = Duration::from_secs(20);
 
 /// Where the island window sits.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -62,6 +65,11 @@ struct Inner {
     cursor_tracking: bool,
     /// Last cursor position sent and when.
     cursor_sent: Option<(PhysPoint, u64)>,
+    /// Counts expands and collapses; a pending switch to low memory only
+    /// happens if nothing changed meanwhile.
+    memory_epoch: u64,
+    /// WebView2 runs with low memory use.
+    memory_low: bool,
 }
 
 impl Default for Inner {
@@ -78,6 +86,8 @@ impl Default for Inner {
             interactive: false,
             cursor_tracking: false,
             cursor_sent: None,
+            memory_epoch: 0,
+            memory_low: false,
         }
     }
 }
@@ -114,7 +124,48 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     state.island.inner.locked().hwnd = window.hwnd()?.0 as isize;
     reposition(app);
     spawn_cursor_thread(app.clone())?;
+    // Starting leaves a lot behind (parsing, first layout, fonts).
+    schedule_low_memory(app);
     Ok(())
+}
+
+/// Lets WebView2 save memory once the island has stayed compact for
+/// [`LOW_MEMORY_AFTER`] (docs/BACKEND.md §3.1); expanding cancels it.
+fn schedule_low_memory(app: &AppHandle) {
+    let epoch = {
+        let state = app.state::<AppState>();
+        let mut inner = state.island.inner.locked();
+        inner.memory_epoch += 1;
+        inner.memory_epoch
+    };
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(LOW_MEMORY_AFTER).await;
+        let state = app.state::<AppState>();
+        {
+            let mut inner = state.island.inner.locked();
+            if inner.memory_epoch != epoch || inner.expanded || inner.memory_low {
+                return;
+            }
+            inner.memory_low = true;
+        }
+        if let Ok(window) = window(&app) {
+            webview::set_memory_low(&window, true);
+        }
+    });
+}
+
+/// Back to normal memory use before the panel or launcher shows.
+fn restore_memory(app: &AppHandle, window: &WebviewWindow) {
+    let was_low = {
+        let state = app.state::<AppState>();
+        let mut inner = state.island.inner.locked();
+        inner.memory_epoch += 1;
+        std::mem::take(&mut inner.memory_low)
+    };
+    if was_low {
+        webview::set_memory_low(window, false);
+    }
 }
 
 fn window(app: &AppHandle) -> BackendResult<WebviewWindow> {
@@ -223,6 +274,7 @@ pub fn set_expanded(app: &AppHandle, expanded: bool, restore_focus: bool) -> Bac
         (inner.hwnd, previous)
     };
     if expanded {
+        restore_memory(app, &window);
         window.set_focusable(true).map_err(BackendError::internal)?;
         window.set_focus().map_err(BackendError::internal)?;
         // The power menu in the panel shows whether updates are waiting.
@@ -233,6 +285,7 @@ pub fn set_expanded(app: &AppHandle, expanded: bool, restore_focus: bool) -> Bac
             rice_win::window::set_foreground(previous);
         }
         window.set_focusable(false).map_err(BackendError::internal)?;
+        schedule_low_memory(app);
     }
     Ok(())
 }

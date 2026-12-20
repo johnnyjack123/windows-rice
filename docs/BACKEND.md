@@ -92,6 +92,7 @@ brauchen (abhängig davon, ob du ein App-Manifest in `build.rs` definierst).
 | Größe | kommt vom Frontend über `island_configure { width, height }` (logische px), Aufruf bei Start und nach Theme-Wechseln. |
 | Position | horizontal zentriert auf dem konfigurierten Monitor (`settings.island.monitor`: `"primary"` oder Index), oben bündig mit der **Arbeitsfläche** dieses Monitors. Bei Monitor-/DPI-/Taskleisten-Änderungen neu positionieren und `system://wallpaper` senden (Fensterposition gehört zu dessen Payload). |
 | Erweiterte Stile | kompakt: `WS_EX_NOACTIVATE` (stiehlt keinen Fokus). Bei `island_set_expanded(true)`: `NOACTIVATE` entfernen und Fenster aktivieren (Tastatur/Eingaben im Panel). Bei `false`: zurück. |
+| Speicher | Bleibt die Island 20 s kompakt (nach dem Start und nach jedem Zuklappen), setzt rice WebView2 auf `MemoryUsageTargetLevel = Low`: Caches leeren, Garbage Collection, unberührte Seiten darf Windows auslagern; Skripte laufen weiter. `island_set_expanded(true)` schaltet sofort zurück auf `Normal`. |
 
 **Klick-durch (kritisch).** Das Fenster ist größer als die sichtbare Island. Grundzustand: `set_ignore_cursor_events(true)`.
 Das Frontend meldet über `island_set_hit_regions { rects }` die klickbaren Rechtecke (logische px, relativ zum
