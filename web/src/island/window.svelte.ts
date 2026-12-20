@@ -61,6 +61,7 @@ export function connectWindow(ctx: IslandContext, state: IslandWindowState): () 
     }),
     t.listen('island://focus-lost', () => controller.collapse()),
     t.listen('island://toggle', () => controller.toggle()),
+    t.listen('island://launcher', () => controller.toggleLauncher()),
   ];
 
   let configured = '';

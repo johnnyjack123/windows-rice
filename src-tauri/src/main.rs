@@ -21,6 +21,7 @@ mod display;
 mod hotkey;
 mod ipc;
 mod island;
+mod launcher;
 mod media;
 mod network;
 mod notifications;
@@ -126,7 +127,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let calendars = calendar::Calendars::open(&paths.config_dir)?;
     // Setup runs on the UI thread, which must own the owner window.
     let owner = rice_win::window::create_owner()?;
-    let hotkey = settings.hotkey.clone();
+    let hotkeys = (settings.hotkey.clone(), settings.launcher_hotkey.clone());
     app.manage(AppState {
         paths,
         config,
@@ -146,12 +147,13 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         notifications: notifications::Notifications::default(),
         agents: agents::Agents::default(),
         actions: actions::Actions::default(),
+        launcher: launcher::Launcher::default(),
         calendar: calendars,
         owner,
         watchers: Mutex::new(Vec::new()),
     });
     island::create(app)?;
-    hotkey::register(app, &hotkey);
+    hotkey::register(app, &hotkeys.0, &hotkeys.1);
     config::start_watchers(app);
     system::start(app)?;
     media::start(app);

@@ -15,7 +15,7 @@ export interface ActionTargets {
   pomodoro: PomodoroStore;
   timers: Pick<TimersStore, 'start'>;
   media: Pick<MediaStore, 'current' | 'control'>;
-  controller: Pick<IslandController, 'toggle'>;
+  controller: Pick<IslandController, 'toggle' | 'toggleLauncher'>;
 }
 
 /**
@@ -93,6 +93,9 @@ export function runAction(run: Pick<ActionRun, 'action' | 'minutes'>, targets: A
       return 'done';
     case 'island.toggle':
       targets.controller.toggle();
+      return 'done';
+    case 'launcher.toggle':
+      targets.controller.toggleLauncher();
       return 'done';
     default:
       return 'unchanged';

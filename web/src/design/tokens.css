@@ -160,6 +160,7 @@
   --icon-size-xl: 34px;
   --live-width: 392px;
   --live-width-compact: 304px;                 /* quick-action previews (timer, stopwatch, pomodoro) */
+  --launcher-width: 464px;                     /* app launcher: search field and results */
   --dot-size: 6px;                             /* status dots (unread, pomodoro sessions) */
   --pomo-dial-size: 184px;                     /* pomodoro dial in the control centre */
   --osd-width: 264px;

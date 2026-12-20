@@ -21,6 +21,7 @@ export const DEFAULT_SETTINGS: Settings = {
     hoverPreview: true,
     scrollVolume: true,
     hotkey: 'Super+Alt+Space',
+    launcherHotkey: 'Alt+Space',
   },
   panel: {
     sections: ['notifications', 'calendar', 'tasks', 'timers', 'system'],

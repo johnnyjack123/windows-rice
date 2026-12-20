@@ -4,6 +4,7 @@
   import { VIEW_CLASS } from './builtins.svelte';
   import { useIsland } from './context.svelte';
   import { LiquidGlass, readGlassParams } from './glass/liquid-glass';
+  import LauncherView from './launcher/LauncherView.svelte';
   import Panel from './panel/Panel.svelte';
   import ClockView from './views/ClockView.svelte';
 
@@ -110,7 +111,7 @@
 
   // Re-arbitrate whenever the owning or splitting activity or the mode changes.
   $effect(() => {
-    void [registry.main?.id, registry.second?.id, controller.expanded, controller.previewing];
+    void [registry.main?.id, registry.second?.id, controller.expanded, controller.launcher, controller.previewing];
     untrack(() => controller.resolve());
   });
 
@@ -226,10 +227,11 @@
   <div
     bind:this={shell}
     class="island"
-    class:is-expanded={controller.expanded}
+    class:is-expanded={controller.panelOpen}
+    class:is-launcher={controller.launcher}
     tabindex="0"
     role="button"
-    aria-label={controller.expanded ? i18n.m.island.controlCenter : mainLabel}
+    aria-label={controller.launcher ? i18n.m.launcher.label : controller.expanded ? i18n.m.island.controlCenter : mainLabel}
     onclick={click}
     onkeydown={key}
     onpointerup={() => controller.release()}
@@ -272,6 +274,7 @@
         {/if}
       {/each}
       <div class="view view--panel" data-view="panel" inert bind:this={views.panel}><Panel /></div>
+      <div class="view view--launcher" data-view="launcher" inert bind:this={views.launcher}><LauncherView /></div>
     </div>
 
     <div

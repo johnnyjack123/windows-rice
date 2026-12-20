@@ -67,6 +67,45 @@ export const en: Messages = {
     held: (n: number) => (n === 1 ? '1 new notification' : `${n} new notifications`),
   },
 
+  launcher: {
+    label: 'App launcher',
+    placeholder: 'Search apps and commands',
+    results: 'Results',
+    noResults: 'Nothing found',
+    open: 'Open',
+    run: 'Run',
+    failed: (name: string) => `“${name}” could not be started.`,
+    commands: {
+      pomodoroStart: 'Start pomodoro',
+      pomodoroPause: 'Pause pomodoro',
+      pomodoroResume: 'Resume pomodoro',
+      pomodoroNext: 'Start the next pomodoro phase',
+      timer: (minutes: number) => `Start a ${minutes} min timer`,
+      controlCenter: 'Open the control centre',
+      settings: 'Open rice settings',
+      mediaPlay: 'Resume playback',
+      mediaPause: 'Pause playback',
+      mediaNext: 'Next track',
+      dndOn: 'Turn on Do not disturb',
+      dndOff: 'Turn off Do not disturb',
+      lock: 'Lock the computer',
+      sleep: 'Sleep',
+    },
+    /** Words that find a command besides its label (lowercase, space-separated). */
+    keywords: {
+      pomodoro: 'pomodoro focus concentration',
+      /** Words around a typed number that make it a timer ("timer 25", "25 min"). */
+      timer: ['timer', 'min', 'mins', 'minute', 'minutes', 'm'],
+      controlCenter: 'control centre center panel wifi bluetooth volume quick settings',
+      settings: 'settings preferences options rice theme design',
+      media: 'music playback play pause spotify',
+      mediaNext: 'music next skip track',
+      dnd: 'do not disturb quiet notifications dnd',
+      lock: 'lock sign out',
+      sleep: 'standby sleep suspend',
+    },
+  },
+
   agents: {
     names: { claude: 'Claude Code', opencode: 'OpenCode', pi: 'Pi' },
     asks: {
@@ -90,6 +129,7 @@ export const en: Messages = {
 
   header: {
     editTiles: 'Edit tiles',
+    launcher: 'App launcher',
     settings: 'Settings',
     power: 'Power options',
     powerUpdate: 'Power options – update ready',
@@ -469,7 +509,9 @@ export const en: Messages = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Distance from the top edge',
       hotkey: 'Shortcut for the control centre',
-      hotkeyHint: 'Applied on next start.',
+      hotkeyHint: 'Applies at once. Written like Super+Alt+Space or Ctrl+Shift+K.',
+      launcherHotkey: 'Shortcut for the app launcher',
+      launcherHotkeyHint: 'Leave empty to switch it off. While rice holds Alt+Space, it no longer opens the Windows window menu.',
     },
     panel: {
       sections: 'Sections',
@@ -594,11 +636,12 @@ export const en: Messages = {
     breakFrame: 'Break window',
     agentRequest: 'Agent asks for permission',
     agentStatus: 'Agent done / waiting',
+    launcher: 'App launcher (shortcut)',
     hideLab: 'Hide lab',
     collapse: 'Collapse lab',
     tempoToast: (t: string) => `Speed ${t}×`,
     opens: (target: string) => `Opens ${target}`,
-    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J · Space · S speed · R · H',
+    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J O · Space · S speed · R · H',
   },
 
   gallery: {

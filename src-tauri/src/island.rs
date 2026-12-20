@@ -203,7 +203,9 @@ pub fn set_regions(app: &AppHandle, rects: Vec<Rect>) {
 }
 
 /// `island_set_expanded`: expanded panels take the keyboard; compact islands never do.
-pub fn set_expanded(app: &AppHandle, expanded: bool) -> BackendResult<()> {
+/// On collapse the keyboard goes back to the previous app unless `restore_focus`
+/// is off (an app just started from the launcher takes it instead).
+pub fn set_expanded(app: &AppHandle, expanded: bool, restore_focus: bool) -> BackendResult<()> {
     let window = window(app)?;
     let state = app.state::<AppState>();
     let (hwnd, previous) = {
@@ -227,7 +229,7 @@ pub fn set_expanded(app: &AppHandle, expanded: bool) -> BackendResult<()> {
         crate::power::check_updates(app);
     } else {
         // Hand the keyboard back to the app the user came from.
-        if rice_win::window::foreground() == hwnd && previous != 0 && previous != hwnd {
+        if restore_focus && rice_win::window::foreground() == hwnd && previous != 0 && previous != hwnd {
             rice_win::window::set_foreground(previous);
         }
         window.set_focusable(false).map_err(BackendError::internal)?;

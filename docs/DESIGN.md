@@ -328,6 +328,7 @@ Bedeutung nie nur über Farbe.
 | `agentStatus` | Inhalt × 34 | Kleines Maskottchen, „Claude Code ist fertig“ bzw. „wartet auf dich“, Projekt |
 | `alarm` / `timerDone` / `pomodoroDone` | 392 × Inhalt | Wackelnde Glocke, Uhrzeit bzw. Name, Schlummern/+1 Min und Ausschalten/Stopp; beim Pomodoro „Pause starten“/„Fokus starten“ und Beenden |
 | `panel` | 800 × 556 | Kontrollzentrum |
+| `launcher` | 464 × Inhalt | App-Starter (§14.6): Suchfeld, bis zu 7 Treffer |
 
 ### 14.2 Arbitrierung
 
@@ -362,7 +363,7 @@ verloren, wenn mehrere gleichzeitig fällig werden.
 | Maus oben mittig gegen die Kante drücken | kommt zurück, bis die Maus den Bereich verlässt |
 | Kurzlebiges Ereignis (Mitteilung, OSD, Laden, Termin) | blendet für seine Dauer ein (abschaltbar) |
 | Vollbild-App | versteckt, nur Wecker und abgelaufene Timer kommen durch |
-| Kontrollzentrum offen | immer sichtbar |
+| Kontrollzentrum oder App-Starter offen | immer sichtbar |
 
 Versteckt ist die Island vollständig durchklickbar.
 
@@ -375,12 +376,13 @@ Versteckt ist die Island vollständig durchklickbar.
 | Klick | Kontrollzentrum (Bereich der Aktivität) |
 | Mausrad | Lautstärke ± 4 % mit OSD (abschaltbar) |
 | Enter / Leertaste (fokussiert), globales Tastenkürzel | Kontrollzentrum umschalten |
+| Tastenkürzel des App-Starters (Standard Alt+Leertaste), Lupe im Kopf des Kontrollzentrums | App-Starter öffnen |
 | Esc, Klick daneben, Fokusverlust | schließen |
 | Klick auf Bubble | Kontrollzentrum mit dem Bereich dieser Aktivität (Schnellaktionen in der Vorschau wirken direkt) |
 
 ### 14.5 Kontrollzentrum
 
-Kopf: große Uhr + Datum · Akku, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
+Kopf: große Uhr + Datum · Akku, App-Starter, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
 Energie sparen, Abmelden, Neu starten, Herunterfahren).
 Links: große und kleine Kacheln (konfigurierbar), Lautstärke, Helligkeit, Medienkarte. Kacheln mit Details haben zwei
 Zonen: **Icon schaltet, Text öffnet** die Detailseite. Was dort zu frickelig wird, öffnet die Windows-Einstellungen.
@@ -390,6 +392,25 @@ Der Timer-Bereich hat vier Tabs: **Timer · Stoppuhr · Wecker · Pomodoro**. De
 mit Sessionpunkten; seine Einstellungen (Längen, lange Pause nach n Sessions, Autostart, Pause als Mitteilung oder
 Vollbild) liegen auf einer zweiten Fläche hinter dem Regler-Icon und zusätzlich im Einstellungsfenster.
 Der aktive Tab wächst und zeigt seine Beschriftung.
+
+### 14.6 App-Starter
+
+Die Island selbst wird zum Suchfeld – kein eigenes Fenster, kein Panel: Sie behält ihr Material und ihre Textfarben
+(`--color-on-island`), Radius wie Live-Aktivitäten. Oben das Suchfeld (Lupe auf der Achse der App-Icons, Eingabe in
+`--type-headline`), darunter durch eine Haarlinie getrennt bis zu 7 Zeilen: App-Icon (bzw. Symbol auf getönter Fläche
+für Befehle von rice), Name, und nur in der gewählten Zeile „Öffnen ↵“ bzw. „Ausführen ↵“. Die gewählte Zeile ist eine
+getönte Fläche, konzentrisch zur Form. Die Höhe folgt der Trefferzahl als Feder.
+
+- Ohne Eingabe: die meistgestarteten Apps, solange es keine gibt die Befehle.
+- Treffer: Name als Ganzes > Namensanfang > Wortanfänge („vis cod“) > Initialen („vsc“) > Teilwort > Buchstaben in
+  Reihenfolge; häufig gestartete Apps steigen etwas, aber nie über einen klar besseren Treffer. Groß-/Kleinschreibung
+  und Akzente zählen nicht.
+- Befehle: Pomodoro (Text je nach Zustand), Kontrollzentrum, Einstellungen, Wiedergabe/Nächster Titel (nur mit
+  Player), „Nicht stören“, Sperren, Energie sparen; eine getippte Zahl („25“, „timer 25“, „25 min“) bietet oben einen
+  Timer an.
+- Tastatur: ↑/↓ bzw. Tab wählen, Enter startet, Esc schließt. Maus: Überfahren wählt, Klick startet.
+- Beim Start einer App schließt die Island, ohne die Tastatur an das vorige Fenster zurückzugeben – die App übernimmt
+  sie. Startet sie nicht, öffnet der Starter wieder mit einer Fehlerzeile.
 
 ---
 

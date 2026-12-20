@@ -29,7 +29,7 @@ function setup() {
   const timers = new TimersStore(settings, patch);
   const pomodoro = new PomodoroStore(settings, transport, timers);
   const media = { current: null as { id: string } | null, control: vi.fn(() => Promise.resolve()) };
-  const controller = { toggle: vi.fn() };
+  const controller = { toggle: vi.fn(), toggleLauncher: vi.fn() };
   const targets = { pomodoro, timers, media, controller } as unknown as ActionTargets;
   /** Runs one action by name. */
   const run = (action: RiceAction, minutes?: number) => runAction({ action, minutes }, targets);
@@ -109,5 +109,7 @@ describe('actions', () => {
 
     expect(run('island.toggle')).toBe('done');
     expect(controller.toggle).toHaveBeenCalledOnce();
+    expect(run('launcher.toggle')).toBe('done');
+    expect(controller.toggleLauncher).toHaveBeenCalledOnce();
   });
 });

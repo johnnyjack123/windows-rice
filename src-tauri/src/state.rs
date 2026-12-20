@@ -9,6 +9,7 @@ use crate::breaks::Breaks;
 use crate::calendar::Calendars;
 use crate::display::Display;
 use crate::island::Island;
+use crate::launcher::Launcher;
 use crate::media::Media;
 use crate::network::Network;
 use crate::notifications::Notifications;
@@ -69,6 +70,7 @@ pub struct AppState {
     pub notifications: Notifications,
     pub agents: Agents,
     pub actions: Actions,
+    pub launcher: Launcher,
     pub calendar: Calendars,
     /// Invisible owner of the island and break windows (keeps them out of Alt+Tab).
     pub owner: isize,

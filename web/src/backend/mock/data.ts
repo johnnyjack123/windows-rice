@@ -2,7 +2,7 @@
  * Seed data of the simulated backend. Content (titles, names) is data, not
  * UI text, and therefore not translated.
  */
-import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ProcessInfo, Task, WifiNetwork } from '../contract';
+import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, LauncherApp, ProcessInfo, Task, WifiNetwork } from '../contract';
 import { appIcon, COVERS } from './art';
 
 /** A simulated track. */
@@ -180,6 +180,24 @@ export function initialTasks(): Task[] {
     task('t8', 'private', 'Fahrrad zur Inspektion bringen', null, true),
   ];
 }
+
+/** Start menu of the simulated backend, with icons (null = Windows has none). */
+export const LAUNCHER_APPS: Array<LauncherApp & { icon: string | null }> = [
+  { id: 'Mozilla.Firefox', name: 'Firefox', launches: 41, icon: appIcon('#e66000', 'chat') },
+  { id: 'Microsoft.VisualStudioCode', name: 'Visual Studio Code', launches: 37, icon: appIcon('#0078d4', 'branch') },
+  { id: 'Spotify.Spotify', name: 'Spotify', launches: 12, icon: appIcon('#1db954', 'game') },
+  { id: 'Microsoft.Windows.Explorer', name: 'Explorer', launches: 9, icon: appIcon('#f2b600', 'mail') },
+  { id: 'Microsoft.WindowsTerminal_8wekyb3d8bbwe!App', name: 'Terminal', launches: 7, icon: null },
+  { id: 'Discord.Discord', name: 'Discord', launches: 4, icon: appIcon('#5865f2', 'forum') },
+  { id: 'Mozilla.Thunderbird', name: 'Thunderbird', launches: 2, icon: appIcon('#1373d9', 'mail') },
+  { id: 'Microsoft.WindowsCalculator_8wekyb3d8bbwe!App', name: 'Rechner', launches: 0, icon: null },
+  { id: 'windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel', name: 'Einstellungen', launches: 0, icon: null },
+  { id: 'Obsidian.Obsidian', name: 'Obsidian', launches: 0, icon: appIcon('#7c3aed', 'calendar') },
+  { id: 'Microsoft.Paint_8wekyb3d8bbwe!App', name: 'Paint', launches: 0, icon: null },
+  { id: 'Valve.Steam', name: 'Steam', launches: 0, icon: appIcon('#1b2838', 'game') },
+  { id: 'Microsoft.Office.WINWORD.EXE.15', name: 'Word', launches: 0, icon: appIcon('#185abd', 'mail') },
+  { id: 'Microsoft.Windows.ControlPanel', name: 'Systemsteuerung', launches: 0, icon: null },
+];
 
 /** Simulated processes (memory in bytes). */
 export const PROCESSES: ProcessInfo[] = [

@@ -69,6 +69,45 @@ export const de = {
     held: (n: number) => (n === 1 ? '1 neue Mitteilung' : `${n} neue Mitteilungen`),
   },
 
+  launcher: {
+    label: 'App-Starter',
+    placeholder: 'Apps und Befehle suchen',
+    results: 'Treffer',
+    noResults: 'Nichts gefunden',
+    open: 'Öffnen',
+    run: 'Ausführen',
+    failed: (name: string) => `„${name}“ ließ sich nicht starten.`,
+    commands: {
+      pomodoroStart: 'Pomodoro starten',
+      pomodoroPause: 'Pomodoro pausieren',
+      pomodoroResume: 'Pomodoro fortsetzen',
+      pomodoroNext: 'Nächste Pomodoro-Phase starten',
+      timer: (minutes: number) => `Timer für ${minutes} Min. starten`,
+      controlCenter: 'Kontrollzentrum öffnen',
+      settings: 'Einstellungen von rice öffnen',
+      mediaPlay: 'Wiedergabe fortsetzen',
+      mediaPause: 'Wiedergabe pausieren',
+      mediaNext: 'Nächster Titel',
+      dndOn: '„Nicht stören“ einschalten',
+      dndOff: '„Nicht stören“ ausschalten',
+      lock: 'Computer sperren',
+      sleep: 'Energie sparen',
+    },
+    /** Words that find a command besides its label (lowercase, space-separated). */
+    keywords: {
+      pomodoro: 'pomodoro fokus konzentration focus',
+      /** Words around a typed number that make it a timer ("timer 25", "25 min"). */
+      timer: ['timer', 'min', 'min.', 'minute', 'minuten', 'm'],
+      controlCenter: 'kontrollzentrum panel wlan bluetooth lautstärke schnelleinstellungen',
+      settings: 'einstellungen optionen rice theme design',
+      media: 'musik wiedergabe play pause abspielen spotify',
+      mediaNext: 'musik weiter überspringen titel skip',
+      dnd: 'nicht stören ruhe mitteilungen benachrichtigungen dnd',
+      lock: 'sperren abmelden lock',
+      sleep: 'standby schlafen ruhezustand energiesparmodus',
+    },
+  },
+
   agents: {
     names: { claude: 'Claude Code', opencode: 'OpenCode', pi: 'Pi' },
     asks: {
@@ -92,6 +131,7 @@ export const de = {
 
   header: {
     editTiles: 'Kacheln bearbeiten',
+    launcher: 'App-Starter',
     settings: 'Einstellungen',
     power: 'Energieoptionen',
     powerUpdate: 'Energieoptionen – Update bereit',
@@ -471,7 +511,9 @@ export const de = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Abstand zum oberen Rand',
       hotkey: 'Tastenkürzel für das Kontrollzentrum',
-      hotkeyHint: 'Wird beim nächsten Start übernommen.',
+      hotkeyHint: 'Gilt sofort. Schreibweise z. B. Super+Alt+Space oder Ctrl+Shift+K.',
+      launcherHotkey: 'Tastenkürzel für den App-Starter',
+      launcherHotkeyHint: 'Leer lassen, um es abzuschalten. Solange rice Alt+Space belegt, öffnet die Kombination nicht mehr das Fenstermenü von Windows.',
     },
     panel: {
       sections: 'Bereiche',
@@ -596,11 +638,12 @@ export const de = {
     breakFrame: 'Pausenfenster',
     agentRequest: 'Agent fragt um Erlaubnis',
     agentStatus: 'Agent fertig / wartet',
+    launcher: 'App-Starter (Tastenkürzel)',
     hideLab: 'Lab ausblenden',
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J O · Leertaste · S Tempo · R · H',
   },
 
   gallery: {

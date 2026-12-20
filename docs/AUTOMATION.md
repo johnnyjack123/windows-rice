@@ -24,6 +24,7 @@ Aktion ausführt.
 | `media.toggle` | Musik abspielen oder pausieren. | keine App Musik anbietet |
 | `media.next` / `media.previous` | Nächster bzw. vorheriger Titel. | keine App Musik anbietet |
 | `island.toggle` | Öffnet oder schließt das Kontrollzentrum. | – |
+| `launcher.toggle` | Öffnet oder schließt den App-Starter. | – |
 
 Neue Aktionen kommen in `RiceAction` (`web/src/backend/contract.ts` und `crates/rice-core/src/contract.rs`, ein Test
 hält beide gleich) und in `web/src/island/actions.ts`.

@@ -16,6 +16,7 @@ import LabApp from '$lab/LabApp.svelte';
 import SettingsApp from '$settings/SettingsApp.svelte';
 import GalleryApp from './gallery/GalleryApp.svelte';
 import { ISLAND_STORES } from './entries/boot';
+import { i18n } from '$i18n/i18n.svelte';
 
 const settle = async (ms = 50): Promise<void> => {
   await tick();
@@ -141,6 +142,31 @@ describe('island', () => {
     await settle();
     expect(c.registry.has('alarm')).toBe(true);
     c.timers.snooze();
+    c.controller.collapse();
+    await settle();
+
+    // Launcher: the hotkey opens it, typing filters, Enter starts the app, a command switches to the panel.
+    mock.debug.launcherHotkey();
+    await settle(300);
+    expect(c.controller.view).toBe('launcher');
+    const field = document.querySelector<HTMLInputElement>('.launcher__field input')!;
+    expect(document.activeElement).toBe(field);
+    expect(document.querySelectorAll('.launcher__row').length).toBeGreaterThan(0);
+    field.value = 'thund';
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle(80);
+    expect(document.querySelector('.launcher__row.is-selected .launcher__name')?.textContent).toBe('Thunderbird');
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await settle();
+    expect(c.controller.expanded).toBe(false);
+    c.controller.openLauncher();
+    await settle(300);
+    field.value = i18n.m.launcher.commands.controlCenter;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await settle();
+    document.querySelector<HTMLElement>('.launcher__row.is-selected')?.click();
+    await settle();
+    expect(c.controller.view).toBe('panel');
     c.controller.collapse();
     await settle();
 

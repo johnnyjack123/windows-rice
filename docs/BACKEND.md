@@ -121,8 +121,9 @@ schaut es dem Mauszeiger nach. Dann meldet der Cursor-Thread die Position (CSS-p
 Island-Fensters, auch außerhalb des Fensters), nur bei Bewegung und höchstens alle 33 ms. Lädt die Island-Seite neu, ist
 das Melden wieder aus.
 
-**Hotkey.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`. Bei
-Änderung der Einstellung neu registrieren.
+**Hotkeys.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`;
+`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Bei Änderung einer der
+beiden Einstellungen beide neu registrieren. Ein belegtes Kürzel wird nur geloggt.
 
 **Vollbild/Sperrbildschirm:** Bei Sperre (`WTS_SESSION_LOCK`) nichts senden; das Fenster bleibt einfach unsichtbar.
 
@@ -189,7 +190,8 @@ based_on = "paper"        # im JSON: basedOn
 ```
 
 Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls der Schlüssel fehlt):
-`island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`, `locale = "auto"`,
+`island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
+`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System
@@ -204,7 +206,10 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | → `system://watching` | `watching: true`, solange das Vordergrundfenster seinen Monitor füllt und sein Programm Ton abspielt (Film, Video, Spiel). Vollbild: Fensterrechteck deckt den Monitor und das Fenster ist nicht bloß maximiert (ohne Titelleiste oder nicht `IsZoomed` – maximierte Fenster decken bei automatisch ausgeblendeter Taskleiste auch alles ab) oder `QUNS_RUNNING_D3D_FULL_SCREEN`; Store-Apps über ihr `Windows.UI.Core.CoreWindow`. Ton: eine aktive Audio-Sitzung (`IAudioSessionManager2`, alle aktiven Ausgabegeräte) eines Prozesses mit derselben `.exe` – Browser spielen Ton aus Hilfsprozessen. Ein Thread schaut alle 2 s nach; die Audio-Sitzungen liest er nur, solange ein Fenster den Monitor füllt. Gilt erst nach 4 s Wiedergabe und endet nach 8 s Stille, `since` = tatsächlicher Beginn bzw. letzte Wiedergabe (`rice_core::presence::WatchTracker`). Nur bei Änderung. Der Pomodoro hält damit die Fokuszeit an. |
 | `island_configure { width, height }` | Fenstergröße setzen (logische px) und neu positionieren. |
 | `island_set_hit_regions { rects }` | Siehe §3.1. |
-| `island_set_expanded { expanded }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). |
+| `island_set_expanded { expanded, restoreFocus? }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). Beim Zuklappen geht die Tastatur an das Fenster von vorher zurück, außer `restoreFocus` ist `false` (eine eben gestartete App übernimmt sie). |
+| `launcher_apps` | Apps des Startmenüs: `shell:AppsFolder` (`SHGetKnownFolderItem(FOLDERID_AppsFolder)` → `BHID_EnumItems`), je Eintrag `id` = Parsing-Name (AUMID oder Pfad unter einem bekannten Ordner) und Anzeigename. Ohne Deinstaller, Handbücher, Weblinks (`rice_core::launcher::is_listed`), gleiche Namen nur einmal. `launches` aus `configDir\launcher.json`. Dauert bis ~1 s; die Liste ist zugleich die Whitelist für die beiden folgenden Commands. |
+| `launcher_icon { id }` | Icon wie im Startmenü (`IShellItemImageFactory`, 48 px) als PNG-Data-URL, `null` ohne Icon; pro Sitzung zwischengespeichert. Nur ids der letzten Liste, sonst `not_found`. |
+| `launcher_launch { id }` | Startet `shell:AppsFolder\<id>` per `ShellExecuteExW` (ohne Fehlerdialog, `AllowSetForegroundWindow`) und zählt den Start in `launcher.json`. Nur ids der letzten Liste, sonst `not_found` – so kann die Island keine beliebigen Pfade oder URIs öffnen. |
 | `island_occlusion` | Aktueller `Occlusion`-Zustand. |
 | `window_open_settings { page? }` | Siehe §3.2. |
 | `shell_open { target }` | **Whitelist:** `ms-settings:`-URIs, `https://`-URLs und Pfade innerhalb von `configDir`. Alles andere → `invalid_args`. Öffnen per `ShellExecuteW`. |
@@ -368,7 +373,7 @@ Aktionen und Exit-Codes: `docs/AUTOMATION.md`.
   `"minutes":10`), Antwort `"done"|"unchanged"|"not_ready"|"rejected"` (`rice_core::actions`). Unbekannte Aktionen und
   falsche Minuten lehnt schon die Befehlszeile ab (Exit-Code 2); der Server prüft dasselbe noch einmal und lehnt auch
   andere Protokollversionen ab (`rejected`).
-- Aktionen steuern nur rice selbst; sie starten keine Programme.
+- Aktionen steuern nur rice selbst; sie starten keine Programme (auch `launcher.toggle` öffnet nur den App-Starter).
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
