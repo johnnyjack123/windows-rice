@@ -9,7 +9,10 @@
   external location. Windows' installation service only accepts
   certificates of the machine store (Cert:\LocalMachine\TrustedPeople), so
   that single step runs elevated: one UAC prompt, and only if the
-  certificate is not trusted yet. -Uninstall removes package and
+  certificate is not trusted yet. Every CI build signs with a certificate of
+  its own, so the same step removes the ones earlier rice builds left there
+  (but never one whose private key lives in this user's store: that is the
+  certificate of the user's own local builds). -Uninstall removes package and
   certificate again (UAC once more for the machine store).
   A failure or a declined prompt leaves rice working without
   notifications; it never stops the installer.
@@ -65,8 +68,17 @@ if ($Uninstall) {
 if ($Install) {
   if (-not (Test-Path $machineCert)) {
     $path = $cer.Replace("'", "''")
+    $command = "Import-Certificate -FilePath '$path' -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null"
+    # Certificates of earlier rice builds; the package is re-signed right below, so none of them is needed any more.
+    $stale = Get-ChildItem Cert:\LocalMachine\TrustedPeople |
+      Where-Object { $_.Subject -eq 'CN=rice' -and $_.Thumbprint -ne $thumbprint -and -not (Test-Path "Cert:\CurrentUser\My\$($_.Thumbprint)") } |
+      Select-Object -First 50
+    foreach ($old in $stale) {
+      # Thumbprints are hex digits only, so they are safe inside the command.
+      $command += "; Remove-Item -LiteralPath 'Cert:\LocalMachine\TrustedPeople\$($old.Thumbprint)' -ErrorAction SilentlyContinue"
+    }
     try {
-      Invoke-Elevated "Import-Certificate -FilePath '$path' -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null"
+      Invoke-Elevated $command
     } catch {
       throw "The certificate was not trusted (UAC declined?): $_ - rice runs without notifications."
     }

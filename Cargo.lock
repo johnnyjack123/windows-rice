@@ -3265,7 +3265,7 @@ dependencies = [
 
 [[package]]
 name = "rice"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "log",
@@ -3289,7 +3289,7 @@ dependencies = [
 
 [[package]]
 name = "rice-caldav"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -3309,7 +3309,7 @@ dependencies = [
 
 [[package]]
 name = "rice-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "chrono",
  "serde",
@@ -3320,7 +3320,7 @@ dependencies = [
 
 [[package]]
 name = "rice-services"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "image",
@@ -3333,7 +3333,7 @@ dependencies = [
 
 [[package]]
 name = "rice-win"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "log",
  "rice-core",
