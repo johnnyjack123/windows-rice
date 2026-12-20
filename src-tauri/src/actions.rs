@@ -5,8 +5,8 @@
 //! in the calling program, not in rice.
 
 use crate::state::{AppState, Locked};
-use rice_core::actions::{ActionReply, ActionRequest, MAX_LINE, PROTOCOL};
-use rice_core::contract::{ActionOutcome, ActionRun, RiceAction, events};
+use rice_core::actions::{ActionCall, ActionReply, ActionRequest, MAX_LINE};
+use rice_core::contract::{ActionOutcome, ActionRun, events};
 use rice_win::pipes::action_pipe_name;
 use std::collections::HashMap;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -48,9 +48,10 @@ async fn converse(app: &AppHandle, pipe: NamedPipeServer) -> io::Result<()> {
     let (read, mut write) = tokio::io::split(pipe);
     let mut line = Vec::new();
     tokio::io::BufReader::new(read).take(MAX_LINE).read_until(b'\n', &mut line).await?;
-    let reply = match serde_json::from_slice::<ActionRequest>(&line) {
-        Ok(request) if request.v == PROTOCOL => run(app, request.action).await,
-        _ => ActionReply::Rejected,
+    let call = serde_json::from_slice::<ActionRequest>(&line).ok().and_then(|request| request.call());
+    let reply = match call {
+        Some(call) => run(app, call).await,
+        None => ActionReply::Rejected,
     };
     let mut answer = serde_json::to_vec(&reply).map_err(io::Error::other)?;
     answer.push(b'\n');
@@ -58,13 +59,13 @@ async fn converse(app: &AppHandle, pipe: NamedPipeServer) -> io::Result<()> {
     write.flush().await
 }
 
-/// Hands `action` to the island and waits for its answer.
-async fn run(app: &AppHandle, action: RiceAction) -> ActionReply {
+/// Hands the action to the island and waits for its answer.
+async fn run(app: &AppHandle, ActionCall { action, minutes }: ActionCall) -> ActionReply {
     let state = app.state::<AppState>();
     let id = format!("x{}", state.actions.next_id.fetch_add(1, Ordering::Relaxed) + 1);
     let (sender, answer) = oneshot::channel();
     state.actions.pending.locked().insert(id.clone(), sender);
-    let _ = app.emit(events::ACTIONS_RUN, ActionRun { id: id.clone(), action });
+    let _ = app.emit(events::ACTIONS_RUN, ActionRun { id: id.clone(), action, minutes });
     let outcome = tokio::time::timeout(ANSWER_WITHIN, answer).await.ok().and_then(Result::ok);
     state.actions.pending.locked().remove(&id);
     let reply = ActionReply::from_outcome(outcome);
@@ -82,16 +83,16 @@ pub fn done(app: &AppHandle, id: &str, outcome: ActionOutcome) {
 /// `rice.exe --action <name>`: asks the running rice and returns the exit
 /// code (`rice_core::actions::EXIT_*`). The output only shows where stdout
 /// is redirected: release builds have no console.
-pub fn run_cli(action: RiceAction) -> i32 {
-    let reply = request(&action_pipe_name(), action);
-    println!("rice: {}: {}", action.name(), ActionReply::describe(reply));
+pub fn run_cli(call: ActionCall) -> i32 {
+    let reply = request(&action_pipe_name(), call);
+    println!("rice: {}: {}", call.action.name(), ActionReply::describe(reply));
     ActionReply::exit_code(reply)
 }
 
-/// Sends `action` to rice behind the pipe `name`; its reply, if any.
-fn request(name: &str, action: RiceAction) -> Option<ActionReply> {
+/// Sends the call to rice behind the pipe `name`; its reply, if any.
+fn request(name: &str, call: ActionCall) -> Option<ActionReply> {
     let mut pipe = crate::ipc::connect(name)?;
-    let mut line = serde_json::to_vec(&ActionRequest { v: PROTOCOL, action }).ok()?;
+    let mut line = serde_json::to_vec(&ActionRequest::new(call)).ok()?;
     line.push(b'\n');
     pipe.write_all(&line).ok()?;
     let mut reply = String::new();
@@ -103,7 +104,11 @@ fn request(name: &str, action: RiceAction) -> Option<ActionReply> {
 mod tests {
     use super::*;
     use crate::ipc::create;
+    use rice_core::actions::PROTOCOL;
+    use rice_core::contract::RiceAction;
     use rice_win::pipes::UserOnly;
+
+    const START: ActionCall = ActionCall { action: RiceAction::PomodoroStart, minutes: None };
 
     #[test]
     fn asks_rice_through_its_pipe() {
@@ -112,18 +117,18 @@ mod tests {
         tauri::async_runtime::block_on(async {
             let server = create(&name, &mut security, true).unwrap();
             let client_name = name.clone();
-            let client = tauri::async_runtime::spawn_blocking(move || request(&client_name, RiceAction::PomodoroStart));
+            let client = tauri::async_runtime::spawn_blocking(move || request(&client_name, START));
             server.connect().await.unwrap();
             let (read, mut write) = tokio::io::split(server);
             let mut line = Vec::new();
             tokio::io::BufReader::new(read).take(MAX_LINE).read_until(b'\n', &mut line).await.unwrap();
             let request: ActionRequest = serde_json::from_slice(&line).unwrap();
-            assert_eq!(request, ActionRequest { v: PROTOCOL, action: RiceAction::PomodoroStart });
+            assert_eq!(request, ActionRequest { v: PROTOCOL, action: RiceAction::PomodoroStart, minutes: None });
             write.write_all(b"\"unchanged\"\n").await.unwrap();
             drop(write);
             assert_eq!(client.await.unwrap(), Some(ActionReply::Unchanged));
         });
         // Nobody serves the name any more: rice is not running.
-        assert_eq!(request(&name, RiceAction::PomodoroStart), None);
+        assert_eq!(request(&name, START), None);
     }
 }

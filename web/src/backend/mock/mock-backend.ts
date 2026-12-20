@@ -599,8 +599,8 @@ export class MockBackend implements Transport {
       this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
     },
     /** Another program triggers an action, like `rice.exe --action pomodoro.start`. */
-    runAction: (action: RiceAction): void => {
-      this.emit('actions://run', { id: `x${Date.now()}`, action });
+    runAction: (action: RiceAction, minutes?: number): void => {
+      this.emit('actions://run', { id: `x${Date.now()}`, action, minutes });
     },
     /** Starts or stops a "film" in full screen (`system://watching`). */
     toggleWatching: (): void => {

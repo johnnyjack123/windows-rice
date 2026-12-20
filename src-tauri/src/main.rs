@@ -50,7 +50,7 @@ fn main() {
     }
     // For automations (AutoHotkey, Task Scheduler …): one action in the running rice.
     match rice_core::actions::from_args(&args) {
-        Ok(Some(action)) => std::process::exit(actions::run_cli(action)),
+        Ok(Some(call)) => std::process::exit(actions::run_cli(call)),
         Ok(None) => {}
         Err(message) => {
             eprintln!("rice: {message}");

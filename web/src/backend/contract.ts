@@ -455,7 +455,11 @@ export interface AgentIntegration {
 // ── Automation (rice.exe --action) ───────────────────────────────────────
 
 /** An action other programs trigger with `rice.exe --action <name>` (docs/AUTOMATION.md). */
-export type RiceAction = 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop';
+export type RiceAction =
+  | 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop' | 'pomodoro.toggle'
+  | 'timer.start'
+  | 'media.toggle' | 'media.next' | 'media.previous'
+  | 'island.toggle';
 
 /** What carrying out an action changed; `unchanged` = nothing to do (e.g. `pomodoro.start` while a pomodoro runs). */
 export type ActionOutcome = 'done' | 'unchanged';
@@ -464,6 +468,8 @@ export type ActionOutcome = 'done' | 'unchanged';
 export interface ActionRun {
   id: string;
   action: RiceAction;
+  /** Only `timer.start`: length in minutes (1–1440, checked by the backend). */
+  minutes?: number;
 }
 
 
