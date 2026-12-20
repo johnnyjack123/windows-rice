@@ -115,6 +115,21 @@ export class CalendarStore {
   }
 
   /**
+   * The next event that starts later today (all-day events do not count).
+   *
+   * @param now - Reference time in ms.
+   * @returns The event, or null when the rest of the day is free.
+   */
+  nextToday(now: number): CalendarEvent | null {
+    const day = new Date(now);
+    const midnight = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1).getTime();
+    return this.events.find((e) => {
+      const start = Date.parse(e.start);
+      return !e.allDay && start > now && start < midnight;
+    }) ?? null;
+  }
+
+  /**
    * @param calendarId - Calendar id.
    * @returns Its colour, or a neutral grey.
    */

@@ -328,6 +328,7 @@ export const de = {
     paused: 'Pausiert',
     breatheIn: 'Einatmen',
     breatheOut: 'Ausatmen',
+    next: 'Nächster Termin',
     tips: [
       'Steh auf und streck dich einmal richtig durch.',
       'Schau 20 Sekunden lang aus dem Fenster in die Ferne.',

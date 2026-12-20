@@ -50,6 +50,9 @@
   /** Some players report only an app name; it stands in for a missing title. */
   const trackTitle = $derived(session ? session.title || session.appName : '');
   const trackSub = $derived(session?.title ? session.artist || session.appName : '');
+  // Recomputed once a minute, not every second: the clock ticks per second.
+  const minute = $derived(Math.floor(clock.now / 60_000));
+  const nextEvent = $derived(backend.calendar.nextToday(minute * 60_000));
   /** One tip per break, in whatever language is active. */
   const tipIndex = Math.floor(Math.random() * 64);
 
@@ -134,6 +137,14 @@
   {#if overlay}
     <header class="break__top" style:--i={0}>
       <span class="break__clock num">{fmt.time(clock.date)}</span>
+      {#if nextEvent}
+        <span class="break__next">
+          <span aria-hidden="true">·</span>
+          <span>{b.next}</span>
+          <span class="num">{fmt.time(new Date(nextEvent.start))}</span>
+          <span class="break__next-title truncate">{nextEvent.title}</span>
+        </span>
+      {/if}
     </header>
 
     <section class="break__center">

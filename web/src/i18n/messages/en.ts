@@ -326,6 +326,7 @@ export const en: Messages = {
     paused: 'Paused',
     breatheIn: 'Breathe in',
     breatheOut: 'Breathe out',
+    next: 'Next event',
     tips: [
       'Stand up and have a proper stretch.',
       'Look out of the window into the distance for 20 seconds.',
