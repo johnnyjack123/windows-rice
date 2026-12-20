@@ -29,6 +29,8 @@ tauri = { version = "2.12.4", features = [] }
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-log = "2.10.1"
 tauri-plugin-single-instance = "2.5.4"
+# Already in the tree through Tauri (wry); used for WebView2 APIs Tauri does not wrap.
+webview2-com = "0.39.1"
 
 [dev-dependencies]
 tempfile.workspace = true
