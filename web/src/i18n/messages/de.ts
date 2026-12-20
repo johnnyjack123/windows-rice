@@ -65,6 +65,8 @@ export const de = {
     stopwatch: 'Stoppuhr',
     alarm: 'Wecker',
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
+    heldMeta: 'Während des Fokus',
+    held: (n: number) => (n === 1 ? '1 neue Mitteilung' : `${n} neue Mitteilungen`),
   },
 
   agents: {
@@ -316,6 +318,8 @@ export const de = {
     pauseWhenAwayHint: 'Sperren (Win+L) oder Standby hält die Fokuszeit an, Entsperren setzt sie fort. Pausen laufen weiter.',
     pauseWhileWatching: 'Fokus anhalten bei Vollbild-Video',
     pauseWhileWatchingHint: 'Spielt eine Vollbild-App Ton ab (Film, Video, Spiel), steht die Fokuszeit still, bis sie aufhört. Pausen laufen weiter.',
+    holdNotifications: 'Mitteilungen im Fokus sammeln',
+    holdNotificationsHint: 'Während der Fokuszeit erscheinen keine Mitteilungen in der Island. Sie stehen im Kontrollzentrum, und wenn der Fokus endet (oder die Vollbild-Pause), fasst die Island sie zusammen.',
   },
 
   breakScreen: {

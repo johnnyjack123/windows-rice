@@ -17,6 +17,7 @@ export const PRIORITY = {
   agent: 102,
   notification: 100,
   agentStatus: 99,
+  heldNotifications: 98,
   pomodoroPhase: 95,
   osd: 90,
   charging: 80,

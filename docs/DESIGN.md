@@ -316,6 +316,7 @@ Bedeutung nie nur über Farbe.
 | `clock` (Leerlauf) | Inhalt × 34 | Uhrzeit (Terminal mit Sekunden), Punkt bei ungelesenen Mitteilungen |
 | `music` / `music:expanded` | Inhalt × 34 / 392 × Inhalt | Cover, Titel · Interpret, Equalizer / Player mit Fortschritt |
 | `notification` | 392 × Inhalt | App-Icon, App, Titel, eine Zeile Text |
+| `heldNotifications` | 392 × Inhalt | Wie `notification`: Icon der neuesten App, „Während des Fokus“, „5 neue Mitteilungen“, die Absender. Fasst die Mitteilungen zusammen, die während der Fokuszeit still blieben (sobald der Fokus nicht mehr läuft bzw. die Vollbild-Pause schließt) |
 | `osd` | 264 × 42 | Icon nach Stufe, Balken, Wert |
 | `event` | Inhalt × 34 | Fortschrittsring in Kalenderfarbe, Titel, „in 5 Min“ |
 | `timer` / `stopwatch` | Inhalt × 34 | Restzeit des nächsten Timers (+n weitere) / laufende Zeit |
@@ -338,6 +339,7 @@ Bedeutung nie nur über Farbe.
 | Coding-Agent fragt | 102 | bis zur Antwort (hier oder im Terminal) | – |
 | Mitteilung | 100 | 4,8 s (pausiert bei Hover) | Mitteilungen |
 | Coding-Agent fertig/wartet | 99 | 4,2 s | – |
+| Mitteilungen aus dem Fokus | 98 | 8 s | Mitteilungen |
 | Pomodoro-Phasenwechsel | 95 | 5,2 s | Timer |
 | OSD | 90 | 1,7 s nach letzter Änderung | – |
 | Laden | 80 | 3,2 s | – |

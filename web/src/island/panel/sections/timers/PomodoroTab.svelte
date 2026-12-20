@@ -88,6 +88,11 @@
       <span></span>
       <Switch checked={cfg.pauseWhileWatching} label={p.pauseWhileWatching} onchange={(v) => set({ pauseWhileWatching: v })} />
     </div>
+    <div class="row">
+      <span class="row__title">{p.holdNotifications}</span>
+      <span></span>
+      <Switch checked={cfg.holdNotifications} label={p.holdNotifications} onchange={(v) => set({ holdNotifications: v })} />
+    </div>
   </div>
 {:else}
   <div class="pomo">

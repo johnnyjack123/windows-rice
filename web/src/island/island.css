@@ -334,8 +334,8 @@
   color: var(--color-on-island);
 }
 
-/* ── Notification banner ────────────────────────────────────────────────── */
-.view--notification {
+/* ── Notification banner (also the summary of notifications held during focus) ── */
+:is(.view--notification, .view--heldNotifications) {
   --view-radius: var(--radius-live);
   width: var(--live-width);
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);

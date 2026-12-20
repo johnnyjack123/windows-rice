@@ -126,6 +126,8 @@ export interface PomodoroSettings {
   pauseWhenAway: boolean;
   /** Focus time stops while a full-screen app plays sound (`system://watching`); breaks keep running. */
   pauseWhileWatching: boolean;
+  /** No notification banners while a focus phase runs; the island sums them up once it ends. */
+  holdNotifications: boolean;
 }
 
 /** All persisted settings. The backend stores them as JSON or TOML. */

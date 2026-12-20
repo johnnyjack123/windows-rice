@@ -3,6 +3,7 @@ import type { AgentDecision, AgentRequest, AgentStatus, AppNotification, Calenda
 import type { Backend } from '$backend/index';
 import type { ThemeEngine } from '$design/engine.svelte';
 import type { ActivityRegistry } from './activities.svelte';
+import { FocusInbox } from './focus-inbox.svelte';
 import type { IslandController } from './controller.svelte';
 import type { PomodoroStore } from './pomodoro.svelte';
 import type { TimersStore } from './timers.svelte';
@@ -16,6 +17,8 @@ export class IslandUiState {
   agentStatus = $state<AgentStatus | null>(null);
   /** An answered request that stays a moment for the mascot's reaction. */
   agentFarewell = $state<{ request: AgentRequest; decision: AgentDecision } | null>(null);
+  /** Notifications held back during focus. */
+  readonly inbox = new FocusInbox();
 }
 
 /** Panel navigation state. */

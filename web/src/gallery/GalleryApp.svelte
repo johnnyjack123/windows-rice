@@ -105,6 +105,18 @@
               </div>
             </div>
           </div>
+          <div class="g-island g-island--live">
+            <div class="view view--heldNotifications">
+              <div class="nv">
+                <AppIcon name="Teams" />
+                <div class="truncate">
+                  <div class="nv-meta"><span class="truncate">{m.island.heldMeta}</span></div>
+                  <div class="nv-title truncate">{m.island.held(5)}</div>
+                  <div class="nv-body truncate">{fmt.list(['Teams', 'Signal', 'Outlook'])}</div>
+                </div>
+              </div>
+            </div>
+          </div>
           {#each [null, 'allow'] as decided (decided)}
             <div class="g-island g-island--live">
               <div class="view view--live view--agent">

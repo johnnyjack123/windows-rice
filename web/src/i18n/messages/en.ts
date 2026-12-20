@@ -63,6 +63,8 @@ export const en: Messages = {
     stopwatch: 'Stopwatch',
     alarm: 'Alarm',
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
+    heldMeta: 'During focus',
+    held: (n: number) => (n === 1 ? '1 new notification' : `${n} new notifications`),
   },
 
   agents: {
@@ -314,6 +316,8 @@ export const en: Messages = {
     pauseWhenAwayHint: 'Locking (Win+L) or sleep holds the focus time; unlocking resumes it. Breaks keep running.',
     pauseWhileWatching: 'Hold focus during full-screen video',
     pauseWhileWatchingHint: 'While a full-screen app plays sound (film, video, game), the focus time stands still until it stops. Breaks keep running.',
+    holdNotifications: 'Hold notifications during focus',
+    holdNotificationsHint: 'No notifications pop up in the island during focus time. They are listed in the control centre, and once focus ends (or the full-screen break), the island sums them up.',
   },
 
   breakScreen: {
