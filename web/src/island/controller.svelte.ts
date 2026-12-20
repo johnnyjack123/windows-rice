@@ -59,6 +59,7 @@ interface Tokens {
 }
 
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const finiteOr = (v: number, fallback: number): number => (Number.isFinite(v) ? v : fallback);
 
 /** Hover delays (ms, before the lab time scale). */
 const PREVIEW_OPEN = 420;
@@ -68,9 +69,12 @@ const EDGE_MARGIN = 12;
 
 /** Controller of one island. */
 export class IslandController {
-  /** Key of the visible view ("clock", "panel", an activity id or "<id>:expanded"). */
+  /** Key of the visible view ("clock", "panel", "launcher", an activity id or "<id>:expanded"). */
   view = $state('clock');
+  /** The island is open and has the keyboard: control centre or app launcher. */
   expanded = $state(false);
+  /** The open island shows the app launcher instead of the control centre. */
+  launcher = $state(false);
   /** The main activity shows its hover preview. */
   previewing = $state(false);
   hidden = $state(false);
@@ -184,7 +188,7 @@ export class IslandController {
     const def = main ? this.registry.def(main.id) : undefined;
     let view = 'clock';
     if (this.expanded) {
-      view = 'panel';
+      view = this.launcher ? 'launcher' : 'panel';
     } else if (main && def) {
       view = this.previewing && def.expandedView ? `${main.id}:expanded` : main.id;
     }
@@ -196,13 +200,24 @@ export class IslandController {
     this.updateA11y();
   }
 
+  /** The control centre is open (not the launcher). */
+  get panelOpen(): boolean {
+    return this.expanded && !this.launcher;
+  }
+
   /**
-   * Opens the panel.
+   * Opens the panel; an open launcher turns into it.
    *
    * @param section - Section to show, or null to keep the last one.
    */
   expand(section: string | null = null): void {
     if (this.expanded) {
+      if (this.launcher) {
+        this.launcher = false;
+        this.open.to(1);
+        this.hooks.onExpand(section);
+        this.resolve();
+      }
       return;
     }
     this.expanded = true;
@@ -213,23 +228,52 @@ export class IslandController {
     clearTimeout(this.bubbleTimer);
     this.scale.to(1);
     this.bscale.to(1);
-    this.open.to(1);
+    // The launcher keeps the island's own material; only the control centre turns into a panel.
+    this.open.to(this.launcher ? 0 : 1);
     this.hooks.onExpand(section);
     void this.transport.invoke('island_set_expanded', { expanded: true });
     this.resolve();
   }
 
-  /** Closes the panel. A second activity splits off once the island is a pill again. */
-  collapse(): void {
+  /**
+   * Closes the panel or the launcher. A second activity splits off once the island is a pill again.
+   *
+   * @param restoreFocus - Give the keyboard back to the previous app (off when a started app takes it).
+   */
+  collapse(restoreFocus = true): void {
     if (!this.expanded) {
       return;
     }
     this.expanded = false;
+    this.launcher = false;
     this.pendingSplit = true;
     this.open.to(0);
     this.hooks.onCollapse();
-    void this.transport.invoke('island_set_expanded', { expanded: false });
+    void this.transport.invoke('island_set_expanded', { expanded: false, restoreFocus });
     this.resolve();
+  }
+
+  /** Opens the app launcher, from the pill or over an open control centre. */
+  openLauncher(): void {
+    if (this.expanded && this.launcher) {
+      return;
+    }
+    this.launcher = true;
+    if (this.expanded) {
+      this.open.to(0);
+      this.resolve();
+    } else {
+      this.expand(null);
+    }
+  }
+
+  /** Opens or closes the app launcher (launcher hotkey). */
+  toggleLauncher(): void {
+    if (this.expanded && this.launcher) {
+      this.collapse();
+    } else {
+      this.openLauncher();
+    }
   }
 
   /** Toggles the panel, opening the main activity's section. */
@@ -395,7 +439,8 @@ export class IslandController {
     // 0 is a valid radius (square islands), so only a missing value falls back to a pill.
     const radius = parseFloat(cs.getPropertyValue('--radius-island'));
     this.tokens = {
-      top: parseFloat(cs.getPropertyValue('--island-top')) || 10,
+      // 0 is a valid distance (island flush with the edge).
+      top: finiteOr(parseFloat(cs.getPropertyValue('--island-top')), 10),
       bubbleSize: size,
       bubbleGap: parseFloat(cs.getPropertyValue('--island-bubble-gap')) || 8,
       bubbleRadius: Math.min(Number.isFinite(radius) ? radius : 999, size / 2),

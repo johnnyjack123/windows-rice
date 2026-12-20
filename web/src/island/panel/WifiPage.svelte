@@ -18,7 +18,7 @@
 
   // Scan whenever the page becomes visible.
   $effect(() => {
-    if (panel.page === 'wifi' && controller.expanded && wifi.enabled && wifi.permission === 'granted') {
+    if (panel.page === 'wifi' && controller.panelOpen && wifi.enabled && wifi.permission === 'granted') {
       void net.scan();
     }
   });

@@ -6,6 +6,7 @@
 #![cfg(windows)]
 
 pub mod appearance;
+pub mod apps;
 pub mod audio;
 pub mod autostart;
 pub mod banners;

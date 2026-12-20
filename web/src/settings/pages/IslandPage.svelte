@@ -76,5 +76,10 @@
         <input value={island.hotkey} aria-label={s.hotkey} onchange={(e) => set({ hotkey: e.currentTarget.value.trim() })} />
       </label>
     </Setting>
+    <Setting label={s.launcherHotkey} hint={s.launcherHotkeyHint}>
+      <label class="field">
+        <input value={island.launcherHotkey} aria-label={s.launcherHotkey} onchange={(e) => set({ launcherHotkey: e.currentTarget.value.trim() })} />
+      </label>
+    </Setting>
   </section>
 </div>

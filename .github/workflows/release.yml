@@ -61,6 +61,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Each build is its own version (0.2.0 in the repo + run 47 → 0.2.47), so
+      # every release installs as an update and "About rice" names the build.
+      - name: Set build version
+        run: node scripts/build-version.mjs ${{ github.run_number }}
+
       # scripts/identity-package.ps1 (run by `pnpm release`) creates a throw-away
       # self-signed "CN=rice" certificate on the runner to sign the identity
       # package; its private key cannot be exported and dies with the runner.
@@ -92,17 +97,17 @@ jobs:
           path: installers
           merge-multiple: true
 
-      # The app version alone would collide on every push, so each release is
-      # tagged with the run number: v0.1.0-build.42.
+      # Same version as the build job (scripts/build-version.mjs): the run
+      # number is the patch, so each release has a tag of its own: v0.2.47.
       - name: Create release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          version=$(jq -r .version src-tauri/tauri.conf.json)
-          tag="v${version}-build.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" installers/*.exe \
+          base=$(jq -r .version src-tauri/tauri.conf.json)
+          version="${base%.*}.${GITHUB_RUN_NUMBER}"
+          gh release create "v${version}" installers/*.exe \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "rice ${version} (build ${GITHUB_RUN_NUMBER})" \
+            --title "rice ${version}" \
             --generate-notes \
             --latest

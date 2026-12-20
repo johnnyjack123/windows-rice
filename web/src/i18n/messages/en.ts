@@ -63,6 +63,47 @@ export const en: Messages = {
     stopwatch: 'Stopwatch',
     alarm: 'Alarm',
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
+    heldMeta: 'During focus',
+    held: (n: number) => (n === 1 ? '1 new notification' : `${n} new notifications`),
+  },
+
+  launcher: {
+    label: 'App launcher',
+    placeholder: 'Search apps and commands',
+    results: 'Results',
+    noResults: 'Nothing found',
+    open: 'Open',
+    run: 'Run',
+    failed: (name: string) => `“${name}” could not be started.`,
+    commands: {
+      pomodoroStart: 'Start pomodoro',
+      pomodoroPause: 'Pause pomodoro',
+      pomodoroResume: 'Resume pomodoro',
+      pomodoroNext: 'Start the next pomodoro phase',
+      timer: (minutes: number) => `Start a ${minutes} min timer`,
+      controlCenter: 'Open the control centre',
+      settings: 'Open rice settings',
+      mediaPlay: 'Resume playback',
+      mediaPause: 'Pause playback',
+      mediaNext: 'Next track',
+      dndOn: 'Turn on Do not disturb',
+      dndOff: 'Turn off Do not disturb',
+      lock: 'Lock the computer',
+      sleep: 'Sleep',
+    },
+    /** Words that find a command besides its label (lowercase, space-separated). */
+    keywords: {
+      pomodoro: 'pomodoro focus concentration',
+      /** Words around a typed number that make it a timer ("timer 25", "25 min"). */
+      timer: ['timer', 'min', 'mins', 'minute', 'minutes', 'm'],
+      controlCenter: 'control centre center panel wifi bluetooth volume quick settings',
+      settings: 'settings preferences options rice theme design',
+      media: 'music playback play pause spotify',
+      mediaNext: 'music next skip track',
+      dnd: 'do not disturb quiet notifications dnd',
+      lock: 'lock sign out',
+      sleep: 'standby sleep suspend',
+    },
   },
 
   agents: {
@@ -88,6 +129,7 @@ export const en: Messages = {
 
   header: {
     editTiles: 'Edit tiles',
+    launcher: 'App launcher',
     settings: 'Settings',
     power: 'Power options',
     powerUpdate: 'Power options – update ready',
@@ -314,6 +356,8 @@ export const en: Messages = {
     pauseWhenAwayHint: 'Locking (Win+L) or sleep holds the focus time; unlocking resumes it. Breaks keep running.',
     pauseWhileWatching: 'Hold focus during full-screen video',
     pauseWhileWatchingHint: 'While a full-screen app plays sound (film, video, game), the focus time stands still until it stops. Breaks keep running.',
+    holdNotifications: 'Hold notifications during focus',
+    holdNotificationsHint: 'No notifications pop up in the island during focus time. They are listed in the control centre, and once focus ends (or the full-screen break), the island sums them up.',
   },
 
   breakScreen: {
@@ -326,6 +370,7 @@ export const en: Messages = {
     paused: 'Paused',
     breatheIn: 'Breathe in',
     breatheOut: 'Breathe out',
+    next: 'Next event',
     tips: [
       'Stand up and have a proper stretch.',
       'Look out of the window into the distance for 20 seconds.',
@@ -464,7 +509,9 @@ export const en: Messages = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Distance from the top edge',
       hotkey: 'Shortcut for the control centre',
-      hotkeyHint: 'Applied on next start.',
+      hotkeyHint: 'Applies at once. Written like Super+Alt+Space or Ctrl+Shift+K.',
+      launcherHotkey: 'Shortcut for the app launcher',
+      launcherHotkeyHint: 'Leave empty to switch it off. While rice holds Alt+Space, it no longer opens the Windows window menu.',
     },
     panel: {
       sections: 'Sections',
@@ -517,13 +564,21 @@ export const en: Messages = {
     agents: {
       intro: 'When a coding agent asks for permission, the question appears in the island. Decide there – or in the terminal as usual.',
       title: 'Agents',
-      claudeHint: "Adds a hook to Claude Code's settings (settings.json). The previous file is backed up as settings.json.rice-backup first.",
-      notFound: 'Not found – Claude Code has not been used on this computer yet.',
-      later: 'OpenCode and Pi follow in a later version.',
+      hints: {
+        claude: "Adds a hook to Claude Code's settings (settings.json). The previous file is backed up as settings.json.rice-backup first.",
+        opencode: "Puts the plugin rice.js into OpenCode's plugin folder. OpenCode only asks for rules set to “ask” (opencode.jsonc → permissions); takes effect when OpenCode starts next.",
+        pi: "Puts the extension rice.ts into Pi's extensions folder. Pi never asks on its own – with it, it asks before commands and file changes, in the island and in the terminal. While rice is not running, Pi works as usual.",
+      },
+      notFound: (agent: string) => `Not found – ${agent} has not been used on this computer yet.`,
       safety: 'Safety',
       safetyRules: "rice never allows anything on its own. If rice is not running, you don't answer or something goes wrong, the agent asks in the terminal as usual. New questions ignore clicks for half a second, so you cannot agree by accident.",
-      errorInvalid: "Claude Code's settings.json is not valid JSON. rice changes it only once it is repaired.",
-      errorGeneric: "Claude Code's settings could not be changed.",
+      errorInvalid: {
+        claude: "Claude Code's settings.json is not valid JSON. rice changes it only once it is repaired.",
+        opencode: "OpenCode's plugin folder already holds a rice.js that rice did not write. rice leaves it alone.",
+        pi: "Pi's extensions folder already holds a rice.ts that rice did not write. rice leaves it alone.",
+      },
+      errorLoad: 'The coding agents could not be read.',
+      errorGeneric: (agent: string) => `The settings of ${agent} could not be changed.`,
     },
     language: {
       label: 'Interface language',
@@ -589,11 +644,12 @@ export const en: Messages = {
     breakFrame: 'Break window',
     agentRequest: 'Agent asks for permission',
     agentStatus: 'Agent done / waiting',
+    launcher: 'App launcher (shortcut)',
     hideLab: 'Hide lab',
     collapse: 'Collapse lab',
     tempoToast: (t: string) => `Speed ${t}×`,
     opens: (target: string) => `Opens ${target}`,
-    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J · Space · S speed · R · H',
+    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J O · Space · S speed · R · H',
   },
 
   gallery: {

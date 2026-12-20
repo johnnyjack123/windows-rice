@@ -121,8 +121,9 @@ schaut es dem Mauszeiger nach. Dann meldet der Cursor-Thread die Position (CSS-p
 Island-Fensters, auch außerhalb des Fensters), nur bei Bewegung und höchstens alle 33 ms. Lädt die Island-Seite neu, ist
 das Melden wieder aus.
 
-**Hotkey.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`. Bei
-Änderung der Einstellung neu registrieren.
+**Hotkeys.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`;
+`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Bei Änderung einer der
+beiden Einstellungen beide neu registrieren. Ein belegtes Kürzel wird nur geloggt.
 
 **Vollbild/Sperrbildschirm:** Bei Sperre (`WTS_SESSION_LOCK`) nichts senden; das Fenster bleibt einfach unsichtbar.
 
@@ -189,7 +190,8 @@ based_on = "paper"        # im JSON: basedOn
 ```
 
 Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls der Schlüssel fehlt):
-`island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`, `locale = "auto"`,
+`island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
+`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System
@@ -204,7 +206,10 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | → `system://watching` | `watching: true`, solange das Vordergrundfenster seinen Monitor füllt und sein Programm Ton abspielt (Film, Video, Spiel). Vollbild: Fensterrechteck deckt den Monitor und das Fenster ist nicht bloß maximiert (ohne Titelleiste oder nicht `IsZoomed` – maximierte Fenster decken bei automatisch ausgeblendeter Taskleiste auch alles ab) oder `QUNS_RUNNING_D3D_FULL_SCREEN`; Store-Apps über ihr `Windows.UI.Core.CoreWindow`. Ton: eine aktive Audio-Sitzung (`IAudioSessionManager2`, alle aktiven Ausgabegeräte) eines Prozesses mit derselben `.exe` – Browser spielen Ton aus Hilfsprozessen. Ein Thread schaut alle 2 s nach; die Audio-Sitzungen liest er nur, solange ein Fenster den Monitor füllt. Gilt erst nach 4 s Wiedergabe und endet nach 8 s Stille, `since` = tatsächlicher Beginn bzw. letzte Wiedergabe (`rice_core::presence::WatchTracker`). Nur bei Änderung. Der Pomodoro hält damit die Fokuszeit an. |
 | `island_configure { width, height }` | Fenstergröße setzen (logische px) und neu positionieren. |
 | `island_set_hit_regions { rects }` | Siehe §3.1. |
-| `island_set_expanded { expanded }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). |
+| `island_set_expanded { expanded, restoreFocus? }` | Siehe §3.1 (Aktivierung/`NOACTIVATE`). Beim Zuklappen geht die Tastatur an das Fenster von vorher zurück, außer `restoreFocus` ist `false` (eine eben gestartete App übernimmt sie). |
+| `launcher_apps` | Apps des Startmenüs: `shell:AppsFolder` (`SHGetKnownFolderItem(FOLDERID_AppsFolder)` → `BHID_EnumItems`), je Eintrag `id` = Parsing-Name (AUMID oder Pfad unter einem bekannten Ordner) und Anzeigename. Ohne Deinstaller, Handbücher, Weblinks (`rice_core::launcher::is_listed`), gleiche Namen nur einmal. `launches` aus `configDir\launcher.json`. Dauert bis ~1 s; die Liste ist zugleich die Whitelist für die beiden folgenden Commands. |
+| `launcher_icon { id }` | Icon wie im Startmenü (`IShellItemImageFactory`, 48 px) als PNG-Data-URL, `null` ohne Icon; pro Sitzung zwischengespeichert. Nur ids der letzten Liste, sonst `not_found`. |
+| `launcher_launch { id }` | Startet `shell:AppsFolder\<id>` per `ShellExecuteExW` (ohne Fehlerdialog, `AllowSetForegroundWindow`) und zählt den Start in `launcher.json`. Nur ids der letzten Liste, sonst `not_found` – so kann die Island keine beliebigen Pfade oder URIs öffnen. |
 | `island_occlusion` | Aktueller `Occlusion`-Zustand. |
 | `window_open_settings { page? }` | Siehe §3.2. |
 | `shell_open { target }` | **Whitelist:** `ms-settings:`-URIs, `https://`-URLs und Pfade innerhalb von `configDir`. Alles andere → `invalid_args`. Öffnen per `ShellExecuteW`. |
@@ -298,21 +303,22 @@ Island neue Mitteilungen; im Infocenter von Windows bleiben sie. Recherche (Okto
 - **Offen, früh testen:** ob `ShowBanner = 0` auch Wecker-/Anruf-Toasts betrifft, und ob der Listener Mitteilungen
   klassischer Desktop-Apps (Discord, Outlook, Signal) sieht.
 
-### Coding-Agents (Claude Code; OpenCode und Pi folgen)
+### Coding-Agents (Claude Code, OpenCode, Pi)
 
-Fragt ein Coding-Agent um Erlaubnis für ein Werkzeug, erscheint die Frage in der Island. rice registriert sich dafür
-als Hook des Agents; der Hook-Prozess ist rice selbst (`rice.exe --agent-hook claude`, Exec-Form ohne Shell) und
-spricht über eine Named Pipe mit der laufenden Instanz.
+Fragt ein Coding-Agent um Erlaubnis für ein Werkzeug, erscheint die Frage in der Island. Der Hook-Prozess ist immer
+rice selbst (`rice.exe --agent-hook claude|opencode|pi`, Exec-Form ohne Shell) und spricht über eine Named Pipe mit der
+laufenden Instanz. Claude Code startet ihn als eingetragenen Hook, OpenCode und Pi über ein kleines Plugin, das rice in
+ihren Ordner legt.
 
 | Command / Event | Verhalten |
 |---|---|
 | `agents_pending` | Wartende Anfragen, älteste zuerst (nach einem Neuladen der Island). |
 | `agents_respond { id, decision }` | `allow` / `deny` / `terminal` an den wartenden Hook. Unbekannte Id (schon im Terminal beantwortet, Agent gibt auf) → `not_found`. Das `agents://resolved` sendet der wartende Hook-Task. |
-| `agents_list` | Integrationen: `available` = Konfigurationsordner gefunden (`%CLAUDE_CONFIG_DIR%` bzw. `%USERPROFILE%\.claude`), `connected` = rice' Hooks stehen in `settings.json`. |
-| `agents_connect { id }` / `agents_disconnect { id }` | Hooks eintragen bzw. entfernen; nur rice' Einträge, alle anderen Hooks und Schlüssel bleiben (Reihenfolge erhalten). Vorher Kopie als `settings.json.rice-backup`, dann atomar schreiben; ungültiges JSON → `invalid_args`, die Datei bleibt unangetastet. OpenCode/Pi → `not_supported`. |
+| `agents_list` | Integrationen von Claude Code, OpenCode und Pi: `available` = Konfigurationsordner gefunden, `connected` = rice' Hooks stehen in `settings.json` bzw. rice' Plugin-Datei liegt dort. Ordner: Claude `%CLAUDE_CONFIG_DIR%` bzw. `%USERPROFILE%\.claude`; OpenCode `%OPENCODE_CONFIG_DIR%`, `%XDG_CONFIG_HOME%\opencode` bzw. `%USERPROFILE%\.config\opencode`; Pi `%PI_CODING_AGENT_DIR%` bzw. `%USERPROFILE%\.pi\agent`. |
+| `agents_connect { id }` / `agents_disconnect { id }` | Claude: Hooks eintragen bzw. entfernen; nur rice' Einträge, alle anderen Hooks und Schlüssel bleiben (Reihenfolge erhalten). Vorher Kopie als `settings.json.rice-backup`, dann atomar schreiben; ungültiges JSON → `invalid_args`, die Datei bleibt unangetastet. OpenCode/Pi: `plugins\rice.js` bzw. `extensions\rice.ts` schreiben bzw. löschen – nur Dateien, deren erste Zeile `// rice: coding-agent bridge.` ist; eine fremde Datei gleichen Namens → `invalid_args`. |
 | → `agents://request` | Neue Anfrage: Agent, Projekt (letzter Ordner von `cwd`), Werkzeug, Art (`command`, `edit`, `write`, `read`, `fetch`, `mcp`, `other`) und das aussagekräftigste Argument (Befehl, Pfad, URL; höchstens 600 Zeichen); `summary` = die Beschreibung des Agents (`description` bei Befehlen und Subagents, höchstens 160 Zeichen) oder `null`. |
 | → `agents://resolved` | Anfrage erledigt – hier, im Terminal, durch Zeitablauf oder weil der Agent aufgegeben hat. |
-| → `agents://status` | `done` (Hook `Stop`, mit dem Anfang der letzten Antwort) oder `waiting` (`Notification` mit `idle_prompt`). |
+| → `agents://status` | `done` (Claude: Hook `Stop`, mit dem Anfang der letzten Antwort; OpenCode: `session.idle`; Pi: `agent_settled`, außer nach Esc) oder `waiting` (Claude: `Notification` mit `idle_prompt`). |
 
 **Hooks in Claude Code:** `PermissionRequest` (Matcher `*`, Timeout 600 s), dazu `PostToolBatch`, `Stop` und
 `Notification` (`idle_prompt`) – diese drei melden nur und laufen im Hintergrund (`"async": true`, 10 s).
@@ -334,6 +340,22 @@ Der wartende Hook bekommt `terminal` und endet ohne Ausgabe. Findet rice beim St
 Installation bleiben unberührt. Claude Code liest Hooks beim Sitzungsstart, neue Hooks gelten also erst in neuen
 Sitzungen.
 
+**OpenCode (ab 2.x) und Pi.** Beide Plugins schicken dem Hook eine eigene JSON-Zeile auf stdin –
+`{"event":"permission","session","cwd","tool","input"}` bzw. `{"event":"status","session","cwd","state":"done"}` – und
+lesen auf stdout `allow`, `deny`, `terminal` oder nichts (rice nicht erreichbar). Eine Frage zieht das Plugin zurück,
+indem es den Hook-Prozess beendet; rice sieht das Ende der Pipe und nimmt die Frage aus der Island.
+- **OpenCode** (`plugins\rice.js`, läuft im OpenCode-Dienst): reagiert auf `permission.asked` – OpenCode fragt nur bei
+  Regeln mit `ask`, Standard ist „alles erlaubt“. Werkzeug und Eingabe kommen aus `tool` `execute.before` (über
+  `source.id`), sonst Aktion und `resources`. Antwort per `permission.reply` (`once` bzw. `reject`); der eigene Dialog von
+  OpenCode bleibt parallel, wer zuerst antwortet, gilt. `permission.replied`, `session.idle` und
+  `session.execution.interrupted` ziehen offene Fragen zurück. `terminal` oder keine Antwort: OpenCode fragt selbst.
+- **Pi** (`extensions\rice.ts`): Pi fragt von sich aus nie. Die Erweiterung hält `bash`, `powershell`, `edit` und
+  `write` im Ereignis `tool_call` an und fragt rice; nach 300 ms zusätzlich im Terminal (Erlauben, Für diese Sitzung
+  erlauben, Ablehnen) – wer zuerst antwortet, gilt, der andere wird zurückgezogen. Esc lehnt ab. Antwortet rice gar
+  nicht (läuft nicht), erlaubt sie wie Pi ohne Erweiterung; `terminal` überlässt die Entscheidung der Frage im Terminal.
+- Beim Start ersetzt rice eigene Plugin-Dateien einer älteren Version (andere `rice.exe`, anderer Inhalt); sie gelten
+  ab dem nächsten Start des Agents. Lesende Werkzeuge bleiben bei Pi ungefragt.
+
 **Sicherheitsregeln (verbindlich)**
 
 - rice erlaubt **nie** von selbst: Zweifel, Fehler, Zeitablauf (15 min), unbekannte Protokollversion oder unbekannter
@@ -349,7 +371,7 @@ Sitzungen.
   Werkzeug und Detail, ohne Eingaben und Ergebnisse. Schließt der Hook die Pipe (abgebrochen, Zeitablauf), zieht rice
   die Anfrage zurück. Ein Rückzug ist nie eine Erlaubnis.
 - Die Island nimmt in den ersten 500 ms einer neuen Anfrage keine Klicks an (`--agent-arm-delay`).
-- Der Deinstaller entfernt die Hooks (`rice.exe --disconnect-agents`).
+- Der Deinstaller entfernt die Hooks und Plugin-Dateien (`rice.exe --disconnect-agents`).
 
 ### Automationen (`rice.exe --action`)
 
@@ -358,16 +380,17 @@ Aktionen und Exit-Codes: `docs/AUTOMATION.md`.
 
 | Command / Event | Verhalten |
 |---|---|
-| → `actions://run` | `{ id, action }`: Die Island führt die Aktion aus und antwortet mit `actions_done`. |
+| → `actions://run` | `{ id, action, minutes? }`: Die Island führt die Aktion aus und antwortet mit `actions_done`. `minutes` nur bei `timer.start`. |
 | `actions_done { id, outcome }` | `outcome` `done` oder `unchanged`; rice meldet es dem aufrufenden Prozess. Antwortet die Island nicht binnen 3 s (lädt noch), bekommt er „nicht bereit“ (Exit-Code 1). Späte Antworten werden verworfen. |
 
 - Pipe `\\.\pipe\rice-actions-<Sitzung>` (Entwicklung: `-dev`) mit denselben Regeln wie die Agent-Pipe (nur der
   Benutzer, keine entfernten Clients, erste Instanz exklusiv, Client prüft per `GetNamedPipeServerProcessId`, dass
   dieselbe `rice.exe` antwortet). Gemeinsamer Code: `src-tauri/src/ipc.rs`.
-- Protokoll: eine JSON-Zeile je Verbindung `{"v":1,"action":"pomodoro.start"}`, Antwort
-  `"done"|"unchanged"|"not_ready"|"rejected"` (`rice_core::actions`). Unbekannte Aktionen lehnt schon die
-  Befehlszeile ab (Exit-Code 2), andere Protokollversionen der Server (`rejected`).
-- Aktionen steuern nur rice selbst; sie starten keine Programme.
+- Protokoll: eine JSON-Zeile je Verbindung `{"v":1,"action":"pomodoro.start"}` (bei `timer.start` zusätzlich
+  `"minutes":10`), Antwort `"done"|"unchanged"|"not_ready"|"rejected"` (`rice_core::actions`). Unbekannte Aktionen und
+  falsche Minuten lehnt schon die Befehlszeile ab (Exit-Code 2); der Server prüft dasselbe noch einmal und lehnt auch
+  andere Protokollversionen ab (`rejected`).
+- Aktionen steuern nur rice selbst; sie starten keine Programme (auch `launcher.toggle` öffnet nur den App-Starter).
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
@@ -655,8 +678,6 @@ Vertrag stehen.
 - Noch am echten System zu prüfen: ob der Listener Mitteilungen klassischer Desktop-Apps (Discord, Outlook, Signal)
   sieht und ob `NotificationChanged` für rice feuert (sonst greift das 2-s-Polling automatisch).
 
-- Das Frontend setzt `settings.island.offsetTop` noch nicht um (`--island-top` ist ein festes Token). Das Backend nutzt
-  den Wert nur für die Island-Zone.
 - Der Standard-Hotkey `Super+Alt+Space` kann belegt sein (z. B. PowerToys Command Palette); das Backend loggt dann eine
   Warnung, die Island funktioniert weiter.
 - Wenig freier Arbeitsspeicher: Der erste Build kompiliert die große `windows`-Crate; bei „Die Auslagerungsdatei ist zu

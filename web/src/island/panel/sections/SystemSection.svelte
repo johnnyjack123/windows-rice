@@ -19,7 +19,7 @@
 
   // Samples only flow while this section is visible.
   $effect(() => {
-    if (controller.expanded && panel.section === 'system') {
+    if (controller.panelOpen && panel.section === 'system') {
       sys.subscribe();
       return () => sys.unsubscribe();
     }

@@ -13,7 +13,7 @@ import { Emitter, type InvokeArgs, type Transport } from '../transport';
 import { applyPatch } from '../settings';
 import { WALLPAPERS } from './art';
 import {
-  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, DEVICES, eventsOfDay, INITIAL_NOTIFICATIONS, initialTasks, NETWORKS, NOTIFICATION_POOL,
+  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, DEVICES, eventsOfDay, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
   PROCESSES, SYSTEM_FONTS, TRACKS, dayStart,
 } from './data';
 
@@ -105,8 +105,13 @@ export class MockBackend implements Transport {
   };
   private pool = 0;
   private agentRequests: AgentRequest[] = [];
-  private agentIntegrations: AgentIntegration[] = [{ id: 'claude', available: true, connected: false }];
+  private agentIntegrations: AgentIntegration[] = [
+    { id: 'claude', available: true, connected: false },
+    { id: 'opencode', available: true, connected: false },
+    { id: 'pi', available: false, connected: false },
+  ];
   private agentPool = 0;
+  private launcherApps = LAUNCHER_APPS.map((app) => ({ ...app }));
   private statusPool = 0;
   /** The page stands in for the screen: pointer moves are the cursor. */
   private cursorListener: ((e: PointerEvent) => void) | null = null;
@@ -235,6 +240,19 @@ export class MockBackend implements Transport {
       this.hitRects = rects;
     },
     island_set_expanded: () => undefined,
+    launcher_apps: async () => {
+      await sleep(250);
+      return this.launcherApps.map(({ id, name, launches }) => ({ id, name, launches }));
+    },
+    launcher_icon: async ({ id }) => {
+      await sleep(40);
+      return (this.launcherApps.find((app) => app.id === id) ?? fail('not_found', `no app ${id}`)).icon;
+    },
+    launcher_launch: ({ id }) => {
+      const app = this.launcherApps.find((a) => a.id === id) ?? fail('not_found', `no app ${id}`);
+      app.launches += 1;
+      console.info(`[mock] launch ${app.name}`);
+    },
     island_occlusion: () => this.occlusion,
     island_track_cursor: ({ enabled }) => {
       if (enabled && !this.cursorListener) {
@@ -599,8 +617,12 @@ export class MockBackend implements Transport {
       this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
     },
     /** Another program triggers an action, like `rice.exe --action pomodoro.start`. */
-    runAction: (action: RiceAction): void => {
-      this.emit('actions://run', { id: `x${Date.now()}`, action });
+    /** The launcher hotkey was pressed. */
+    launcherHotkey: (): void => {
+      this.emit('island://launcher', null);
+    },
+    runAction: (action: RiceAction, minutes?: number): void => {
+      this.emit('actions://run', { id: `x${Date.now()}`, action, minutes });
     },
     /** Starts or stops a "film" in full screen (`system://watching`). */
     toggleWatching: (): void => {

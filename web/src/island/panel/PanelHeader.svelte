@@ -29,7 +29,7 @@
   };
 
   $effect(() => {
-    if (!controller.expanded) {
+    if (!controller.panelOpen) {
       menuOpen = false;
     }
   });
@@ -50,6 +50,9 @@
       <span class="num" aria-hidden="true">{i18n.m.format.percent(power.battery * 100)}</span>
     </span>
   {/if}
+  <button class="icon-btn has-state" aria-label={h.launcher} title={h.launcher} onclick={() => controller.openLauncher()}>
+    <Icon name="search" />
+  </button>
   <button class="icon-btn has-state" aria-label={h.editTiles} title={h.editTiles} onclick={() => openSettings('panel')}>
     <Icon name="edit" />
   </button>

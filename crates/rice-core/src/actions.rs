@@ -17,14 +17,50 @@ pub const MAX_LINE: u64 = 4096;
 pub const EXIT_OK: i32 = 0;
 /// Exit code: rice is not running or not ready yet; try again later.
 pub const EXIT_NOT_READY: i32 = 1;
-/// Exit code: unknown action (see [`RiceAction::ALL`]).
+/// Exit code: unknown action (see [`RiceAction::ALL`]) or a wrong argument.
 pub const EXIT_UNKNOWN: i32 = 2;
+/// Longest timer `timer.start` sets: one day.
+pub const MAX_MINUTES: u32 = 24 * 60;
+
+/// One action as a command line asks for it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ActionCall {
+    pub action: RiceAction,
+    /// Only for actions that take minutes ([`RiceAction::takes_minutes`]).
+    pub minutes: Option<u32>,
+}
+
+impl ActionCall {
+    /// Whether the minutes fit the action: present exactly when it takes
+    /// some, and between 1 and [`MAX_MINUTES`].
+    pub fn is_valid(self) -> bool {
+        match self.minutes {
+            Some(minutes) => self.action.takes_minutes() && (1..=MAX_MINUTES).contains(&minutes),
+            None => !self.action.takes_minutes(),
+        }
+    }
+}
 
 /// The request, one JSON line per connection.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ActionRequest {
     pub v: u32,
     pub action: RiceAction,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u32>,
+}
+
+impl ActionRequest {
+    /// The request for `call` in the current protocol.
+    pub fn new(call: ActionCall) -> Self {
+        Self { v: PROTOCOL, action: call.action, minutes: call.minutes }
+    }
+
+    /// The call it carries, if rice can carry it out.
+    pub fn call(&self) -> Option<ActionCall> {
+        let call = ActionCall { action: self.action, minutes: self.minutes };
+        (self.v == PROTOCOL && call.is_valid()).then_some(call)
+    }
 }
 
 /// rice's answer, one JSON line.
@@ -64,23 +100,34 @@ impl ActionReply {
             Some(Self::Done) => "done",
             Some(Self::Unchanged) => "nothing to do",
             Some(Self::NotReady) => "rice is not ready yet; try again",
-            Some(Self::Rejected) => "rice does not know this action",
+            Some(Self::Rejected) => "rice does not know this action or its argument",
             None => "rice is not running",
         }
     }
 }
 
-/// The action a command line asks for: `Ok(None)` without [`ACTION_FLAG`],
-/// `Err` with an unknown or missing name.
-pub fn from_args(args: &[String]) -> Result<Option<RiceAction>, String> {
+/// The action a command line asks for (`--action timer.start 10` for one
+/// that takes minutes): `Ok(None)` without [`ACTION_FLAG`], `Err` with an
+/// unknown or missing name or wrong minutes.
+pub fn from_args(args: &[String]) -> Result<Option<ActionCall>, String> {
     let Some(position) = args.iter().position(|arg| arg == ACTION_FLAG) else {
         return Ok(None);
     };
     let name = args.get(position + 1).map_or("", String::as_str);
-    RiceAction::parse(name).map(Some).ok_or_else(|| {
+    let action = RiceAction::parse(name).ok_or_else(|| {
         let known: Vec<&str> = RiceAction::ALL.iter().map(|action| action.name()).collect();
         format!("unknown action {name:?}; known: {}", known.join(", "))
-    })
+    })?;
+    let minutes = match args.get(position + 2) {
+        Some(value) if action.takes_minutes() => Some(value.parse::<u32>().map_err(|_| format!("{name}: {value:?} is not a number of minutes"))?),
+        Some(value) => return Err(format!("{name} takes no argument, got {value:?}")),
+        None => None,
+    };
+    let call = ActionCall { action, minutes };
+    if !call.is_valid() {
+        return Err(format!("{name} needs a number of minutes from 1 to {MAX_MINUTES}, e.g. --action {name} 10"));
+    }
+    Ok(Some(call))
 }
 
 #[cfg(test)]
@@ -93,10 +140,33 @@ mod tests {
 
     #[test]
     fn reads_the_action_from_the_command_line() {
-        assert_eq!(from_args(&args(&["--action", "pomodoro.start"])), Ok(Some(RiceAction::PomodoroStart)));
+        let start = ActionCall { action: RiceAction::PomodoroStart, minutes: None };
+        assert_eq!(from_args(&args(&["--action", "pomodoro.start"])), Ok(Some(start)));
         assert_eq!(from_args(&args(&["--quit"])), Ok(None));
         assert!(from_args(&args(&["--action", "pomodoro.go"])).unwrap_err().contains("pomodoro.start"));
         assert!(from_args(&args(&["--action"])).is_err());
+    }
+
+    #[test]
+    fn only_timers_take_minutes() {
+        let timer = ActionCall { action: RiceAction::TimerStart, minutes: Some(10) };
+        assert_eq!(from_args(&args(&["--action", "timer.start", "10"])), Ok(Some(timer)));
+        assert!(from_args(&args(&["--action", "timer.start"])).unwrap_err().contains("minutes"));
+        assert!(from_args(&args(&["--action", "timer.start", "0"])).is_err());
+        assert!(from_args(&args(&["--action", "timer.start", "1441"])).is_err());
+        assert!(from_args(&args(&["--action", "timer.start", "ten"])).is_err());
+        assert!(from_args(&args(&["--action", "media.next", "3"])).is_err());
+
+        let request = ActionRequest::new(timer);
+        assert_eq!(serde_json::to_string(&request).unwrap(), r#"{"v":1,"action":"timer.start","minutes":10}"#);
+        assert_eq!(request.call(), Some(timer));
+        // The pipe checks again: another program may write the request itself.
+        let bare: ActionRequest = serde_json::from_str(r#"{"v":1,"action":"timer.start"}"#).unwrap();
+        assert_eq!(bare.call(), None);
+        let extra: ActionRequest = serde_json::from_str(r#"{"v":1,"action":"media.toggle","minutes":3}"#).unwrap();
+        assert_eq!(extra.call(), None);
+        let future: ActionRequest = serde_json::from_str(r#"{"v":2,"action":"media.toggle"}"#).unwrap();
+        assert_eq!(future.call(), None);
     }
 
     #[test]

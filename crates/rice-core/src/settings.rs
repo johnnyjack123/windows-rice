@@ -20,6 +20,8 @@ pub struct BackendSettings {
     pub offset_top: f64,
     /// Global shortcut that toggles the panel, e.g. "Super+Alt+Space".
     pub hotkey: String,
+    /// Global shortcut that opens the app launcher; empty = none.
+    pub launcher_hotkey: String,
     /// "auto", "de" or "en".
     pub locale: String,
     pub hide_windows_banners: bool,
@@ -31,6 +33,7 @@ impl Default for BackendSettings {
             monitor: MonitorSelection::Primary,
             offset_top: 10.0,
             hotkey: "Super+Alt+Space".to_owned(),
+            launcher_hotkey: "Alt+Space".to_owned(),
             locale: "auto".to_owned(),
             hide_windows_banners: true,
         }
@@ -59,6 +62,8 @@ impl BackendSettings {
             .map(str::trim)
             .filter(|s| !s.is_empty())
             .map_or(defaults.hotkey, str::to_owned);
+        // An empty launcher shortcut is valid: it switches the shortcut off.
+        let launcher_hotkey = island["launcherHotkey"].as_str().map_or(defaults.launcher_hotkey, |s| s.trim().to_owned());
         let locale = match stored["locale"].as_str() {
             Some(l @ ("auto" | "de" | "en")) => l.to_owned(),
             _ => defaults.locale,
@@ -66,7 +71,7 @@ impl BackendSettings {
         let hide_windows_banners = stored["notifications"]["hideWindowsBanners"]
             .as_bool()
             .unwrap_or(defaults.hide_windows_banners);
-        Self { monitor, offset_top, hotkey, locale, hide_windows_banners }
+        Self { monitor, offset_top, hotkey, launcher_hotkey, locale, hide_windows_banners }
     }
 }
 
@@ -85,12 +90,13 @@ mod tests {
     fn reads_valid_values() {
         let s = BackendSettings::from_stored(&json!({
             "locale": "en",
-            "island": { "monitor": 1, "offsetTop": 24, "hotkey": "Ctrl+Alt+I" },
+            "island": { "monitor": 1, "offsetTop": 24, "hotkey": "Ctrl+Alt+I", "launcherHotkey": " " },
             "notifications": { "hideWindowsBanners": false },
         }));
         assert_eq!(s.monitor, MonitorSelection::Index(1));
         assert_eq!(s.offset_top, 24.0);
         assert_eq!(s.hotkey, "Ctrl+Alt+I");
+        assert_eq!(s.launcher_hotkey, "");
         assert_eq!(s.locale, "en");
         assert!(!s.hide_windows_banners);
     }
@@ -99,7 +105,7 @@ mod tests {
     fn drops_mistyped_values() {
         let s = BackendSettings::from_stored(&json!({
             "locale": "fr",
-            "island": { "monitor": -3, "offsetTop": "12", "hotkey": "  " },
+            "island": { "monitor": -3, "offsetTop": "12", "hotkey": "  ", "launcherHotkey": 4 },
             "notifications": { "hideWindowsBanners": "yes" },
         }));
         assert_eq!(s, BackendSettings::default());

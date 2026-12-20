@@ -65,6 +65,47 @@ export const de = {
     stopwatch: 'Stoppuhr',
     alarm: 'Wecker',
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
+    heldMeta: 'Während des Fokus',
+    held: (n: number) => (n === 1 ? '1 neue Mitteilung' : `${n} neue Mitteilungen`),
+  },
+
+  launcher: {
+    label: 'App-Starter',
+    placeholder: 'Apps und Befehle suchen',
+    results: 'Treffer',
+    noResults: 'Nichts gefunden',
+    open: 'Öffnen',
+    run: 'Ausführen',
+    failed: (name: string) => `„${name}“ ließ sich nicht starten.`,
+    commands: {
+      pomodoroStart: 'Pomodoro starten',
+      pomodoroPause: 'Pomodoro pausieren',
+      pomodoroResume: 'Pomodoro fortsetzen',
+      pomodoroNext: 'Nächste Pomodoro-Phase starten',
+      timer: (minutes: number) => `Timer für ${minutes} Min. starten`,
+      controlCenter: 'Kontrollzentrum öffnen',
+      settings: 'Einstellungen von rice öffnen',
+      mediaPlay: 'Wiedergabe fortsetzen',
+      mediaPause: 'Wiedergabe pausieren',
+      mediaNext: 'Nächster Titel',
+      dndOn: '„Nicht stören“ einschalten',
+      dndOff: '„Nicht stören“ ausschalten',
+      lock: 'Computer sperren',
+      sleep: 'Energie sparen',
+    },
+    /** Words that find a command besides its label (lowercase, space-separated). */
+    keywords: {
+      pomodoro: 'pomodoro fokus konzentration focus',
+      /** Words around a typed number that make it a timer ("timer 25", "25 min"). */
+      timer: ['timer', 'min', 'min.', 'minute', 'minuten', 'm'],
+      controlCenter: 'kontrollzentrum panel wlan bluetooth lautstärke schnelleinstellungen',
+      settings: 'einstellungen optionen rice theme design',
+      media: 'musik wiedergabe play pause abspielen spotify',
+      mediaNext: 'musik weiter überspringen titel skip',
+      dnd: 'nicht stören ruhe mitteilungen benachrichtigungen dnd',
+      lock: 'sperren abmelden lock',
+      sleep: 'standby schlafen ruhezustand energiesparmodus',
+    },
   },
 
   agents: {
@@ -90,6 +131,7 @@ export const de = {
 
   header: {
     editTiles: 'Kacheln bearbeiten',
+    launcher: 'App-Starter',
     settings: 'Einstellungen',
     power: 'Energieoptionen',
     powerUpdate: 'Energieoptionen – Update bereit',
@@ -316,6 +358,8 @@ export const de = {
     pauseWhenAwayHint: 'Sperren (Win+L) oder Standby hält die Fokuszeit an, Entsperren setzt sie fort. Pausen laufen weiter.',
     pauseWhileWatching: 'Fokus anhalten bei Vollbild-Video',
     pauseWhileWatchingHint: 'Spielt eine Vollbild-App Ton ab (Film, Video, Spiel), steht die Fokuszeit still, bis sie aufhört. Pausen laufen weiter.',
+    holdNotifications: 'Mitteilungen im Fokus sammeln',
+    holdNotificationsHint: 'Während der Fokuszeit erscheinen keine Mitteilungen in der Island. Sie stehen im Kontrollzentrum, und wenn der Fokus endet (oder die Vollbild-Pause), fasst die Island sie zusammen.',
   },
 
   breakScreen: {
@@ -328,6 +372,7 @@ export const de = {
     paused: 'Pausiert',
     breatheIn: 'Einatmen',
     breatheOut: 'Ausatmen',
+    next: 'Nächster Termin',
     tips: [
       'Steh auf und streck dich einmal richtig durch.',
       'Schau 20 Sekunden lang aus dem Fenster in die Ferne.',
@@ -466,7 +511,9 @@ export const de = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Abstand zum oberen Rand',
       hotkey: 'Tastenkürzel für das Kontrollzentrum',
-      hotkeyHint: 'Wird beim nächsten Start übernommen.',
+      hotkeyHint: 'Gilt sofort. Schreibweise z. B. Super+Alt+Space oder Ctrl+Shift+K.',
+      launcherHotkey: 'Tastenkürzel für den App-Starter',
+      launcherHotkeyHint: 'Leer lassen, um es abzuschalten. Solange rice Alt+Space belegt, öffnet die Kombination nicht mehr das Fenstermenü von Windows.',
     },
     panel: {
       sections: 'Bereiche',
@@ -519,13 +566,21 @@ export const de = {
     agents: {
       intro: 'Fragt ein Coding-Agent um Erlaubnis, erscheint die Frage in der Island. Du entscheidest dort – oder wie gewohnt im Terminal.',
       title: 'Agents',
-      claudeHint: 'Trägt einen Hook in die Einstellungen von Claude Code ein (settings.json). Die bisherige Datei wird vorher als settings.json.rice-backup gesichert.',
-      notFound: 'Nicht gefunden – Claude Code wurde auf diesem Rechner noch nicht benutzt.',
-      later: 'OpenCode und Pi folgen in einer späteren Version.',
+      hints: {
+        claude: 'Trägt einen Hook in die Einstellungen von Claude Code ein (settings.json). Die bisherige Datei wird vorher als settings.json.rice-backup gesichert.',
+        opencode: 'Legt das Plugin rice.js in den Plugin-Ordner von OpenCode. OpenCode fragt nur bei Regeln mit „ask“ (opencode.jsonc → permissions); gilt ab dem nächsten Start von OpenCode.',
+        pi: 'Legt die Erweiterung rice.ts in den Ordner extensions von Pi. Pi fragt sonst nie – damit fragt es vor Befehlen und Dateiänderungen, in der Island und im Terminal. Läuft rice nicht, arbeitet Pi wie gewohnt.',
+      },
+      notFound: (agent: string) => `Nicht gefunden – ${agent} wurde auf diesem Rechner noch nicht benutzt.`,
       safety: 'Sicherheit',
       safetyRules: 'rice erlaubt nie etwas von selbst. Läuft rice nicht, antwortest du nicht oder geht etwas schief, fragt der Agent wie gewohnt im Terminal. Neue Fragen nehmen in der ersten halben Sekunde keinen Klick an, damit du nicht versehentlich zustimmst.',
-      errorInvalid: 'Die settings.json von Claude Code ist kein gültiges JSON. rice ändert sie erst, wenn sie repariert ist.',
-      errorGeneric: 'Die Einstellungen von Claude Code konnten nicht geändert werden.',
+      errorInvalid: {
+        claude: 'Die settings.json von Claude Code ist kein gültiges JSON. rice ändert sie erst, wenn sie repariert ist.',
+        opencode: 'Im Plugin-Ordner von OpenCode liegt schon eine rice.js, die nicht von rice stammt. rice lässt sie unangetastet.',
+        pi: 'Im Ordner extensions von Pi liegt schon eine rice.ts, die nicht von rice stammt. rice lässt sie unangetastet.',
+      },
+      errorLoad: 'Die Coding-Agents konnten nicht gelesen werden.',
+      errorGeneric: (agent: string) => `Die Einstellungen von ${agent} konnten nicht geändert werden.`,
     },
     language: {
       label: 'Sprache der Oberfläche',
@@ -591,11 +646,12 @@ export const de = {
     breakFrame: 'Pausenfenster',
     agentRequest: 'Agent fragt um Erlaubnis',
     agentStatus: 'Agent fertig / wartet',
+    launcher: 'App-Starter (Tastenkürzel)',
     hideLab: 'Lab ausblenden',
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J O · Leertaste · S Tempo · R · H',
   },
 
   gallery: {

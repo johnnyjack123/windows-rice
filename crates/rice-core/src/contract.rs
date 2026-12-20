@@ -571,12 +571,42 @@ pub enum RiceAction {
     PomodoroSkip,
     #[serde(rename = "pomodoro.stop")]
     PomodoroStop,
+    /// One button for everything: start, pause, resume or start the waiting phase.
+    #[serde(rename = "pomodoro.toggle")]
+    PomodoroToggle,
+    /// Starts a timer; needs minutes ([`RiceAction::takes_minutes`]).
+    #[serde(rename = "timer.start")]
+    TimerStart,
+    #[serde(rename = "media.toggle")]
+    MediaToggle,
+    #[serde(rename = "media.next")]
+    MediaNext,
+    #[serde(rename = "media.previous")]
+    MediaPrevious,
+    /// Opens or closes the control centre.
+    #[serde(rename = "island.toggle")]
+    IslandToggle,
+    /// Opens or closes the app launcher.
+    #[serde(rename = "launcher.toggle")]
+    LauncherToggle,
 }
 
 impl RiceAction {
     /// Every action, in the order the docs list them.
-    pub const ALL: [Self; 5] =
-        [Self::PomodoroStart, Self::PomodoroPause, Self::PomodoroResume, Self::PomodoroSkip, Self::PomodoroStop];
+    pub const ALL: [Self; 12] = [
+        Self::PomodoroStart,
+        Self::PomodoroPause,
+        Self::PomodoroResume,
+        Self::PomodoroSkip,
+        Self::PomodoroStop,
+        Self::PomodoroToggle,
+        Self::TimerStart,
+        Self::MediaToggle,
+        Self::MediaNext,
+        Self::MediaPrevious,
+        Self::IslandToggle,
+        Self::LauncherToggle,
+    ];
 
     /// Its name on the command line and in `actions://run`.
     pub fn name(self) -> &'static str {
@@ -586,12 +616,24 @@ impl RiceAction {
             Self::PomodoroResume => "pomodoro.resume",
             Self::PomodoroSkip => "pomodoro.skip",
             Self::PomodoroStop => "pomodoro.stop",
+            Self::PomodoroToggle => "pomodoro.toggle",
+            Self::TimerStart => "timer.start",
+            Self::MediaToggle => "media.toggle",
+            Self::MediaNext => "media.next",
+            Self::MediaPrevious => "media.previous",
+            Self::IslandToggle => "island.toggle",
+            Self::LauncherToggle => "launcher.toggle",
         }
     }
 
     /// The action called `name`, if there is one.
     pub fn parse(name: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|action| action.name() == name)
+    }
+
+    /// Whether the action needs a number of minutes (and no other action takes one).
+    pub fn takes_minutes(self) -> bool {
+        self == Self::TimerStart
     }
 }
 
@@ -609,6 +651,9 @@ pub enum ActionOutcome {
 pub struct ActionRun {
     pub id: String,
     pub action: RiceAction,
+    /// Only for actions that take minutes (`timer.start`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u32>,
 }
 
 /// `actions_done`.
@@ -875,6 +920,25 @@ pub struct HitRegionsArgs {
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct ExpandedArgs {
     pub expanded: bool,
+    /// On collapse: give the keyboard back to the previous app. Off when an
+    /// app started from the launcher is about to take it.
+    #[serde(default = "yes")]
+    pub restore_focus: bool,
+}
+
+const fn yes() -> bool {
+    true
+}
+
+/// An app of the Start menu, as the launcher lists it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LauncherApp {
+    /// AUMID or Start menu parsing name; the only thing `launcher_launch` accepts.
+    pub id: String,
+    pub name: String,
+    /// How often it was started from rice.
+    pub launches: u32,
 }
 
 /// `window_open_settings`.
@@ -903,6 +967,7 @@ pub mod events {
     pub const ISLAND_CURSOR: &str = "island://cursor";
     pub const ISLAND_FOCUS_LOST: &str = "island://focus-lost";
     pub const ISLAND_TOGGLE: &str = "island://toggle";
+    pub const ISLAND_LAUNCHER: &str = "island://launcher";
     pub const BREAK_STATE: &str = "break://state";
     pub const BREAK_FINISHED: &str = "break://finished";
     pub const MEDIA_STATE: &str = "media://state";

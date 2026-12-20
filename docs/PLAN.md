@@ -305,7 +305,7 @@ Die Animationen im Lab funktionieren nur dann genauso im echten Desktop, wenn da
 | Vollbild erkennen | `SHQueryUserNotificationState` | ✅ | |
 | Autostart, Einzelinstanz | Tauri-Plugins | ✅ | |
 | Später: Taskleiste | AppBar (`SHAppBarMessage`), `EnumWindows` + WinEvent-Hooks | ✅/⚠️ | Windows-Taskleiste ausblenden ist inoffiziell (Explorer zeigt sie gern wieder); Tray-Icons spiegeln ist schwierig |
-| Später: App-Launcher | Startmenü-Verknüpfungen + `shell:AppsFolder` (UWP) | ✅ | Win-Taste abfangen erfordert einen Low-Level-Keyboard-Hook ⚠️ |
+| App-Launcher (umgesetzt) | `shell:AppsFolder` liefert klassische und UWP-Apps in einer Liste | ✅ | Win-Taste abfangen erfordert einen Low-Level-Keyboard-Hook ⚠️ – deshalb ein eigenes Tastenkürzel (Alt+Leertaste) |
 
 **Spikes (Backend-Schritt 1)** – je ein kleiner Wegwerf-Beweis, bevor Zeit in UI fließt:
 
@@ -360,7 +360,7 @@ Größen: S ≈ wenige Abende, M ≈ ein bis zwei Wochenenden, L ≈ mehrere Woc
 | **1a+ Erweiterungen** | Liquid Glass per WebGL (Brechung, Farbsaum, flüssige Vereinigung), zwei Pillen mit eigener Hover-Vorschau und Abspalt-Choreografie, Pomodoro mit Pausen-Vollbild, Rechtsklick auf Kacheln → Windows-Einstellungen, Windows-Banner-Einstellung | ✅ erledigt (15.10.) |
 | **1b Rust-Backend** | Nach [`BACKEND.md`](BACKEND.md) §6, Schritte 1–7 (Fenster & Klick-durch → Medien/Audio → System → Netz/Bluetooth → CalDAV → Mitteilungen → Installer) | ⏳ nächster Schritt (separater Agent) |
 | **2 Politur** | Feinschliff nach echtem Desktop-Test, Performance-Pass, Playwright-Screenshots der Galerie als visuelle Regression | offen |
-| **3+ Weitere Module** | Taskleiste, App-Launcher, Desktop-Widgets … als weitere Seiten derselben App | offen |
+| **3+ Weitere Module** | App-Starter als Island-Modus (umgesetzt, v0.2); Taskleiste, Desktop-Widgets … als weitere Seiten derselben App | teils |
 
 ## 8. Qualitätssicherung
 
@@ -402,6 +402,9 @@ Größen: S ≈ wenige Abende, M ≈ ein bis zwei Wochenenden, L ≈ mehrere Woc
 | 18.11. | NX-01 nach Referenzbildern der Serie neu gestaltet: Marineblau, Anzeigen als Haarlinien-Kästen an grauer Schiene mit Kreisknopf, Kacheln als bunte Konsolentasten (Beschriftungsstreifen, Lämpchen; aus = gedimmt, an = beleuchtet), Roboto Flex schmal statt Saira; Saira entfernt |
 | 18.11. | Paper bekommt ein dunkles Schema (anthrazitfarbener Karton, cremefarbene Tinte, helles Papierkorn, hellerer Zinnober); hell bleibt Standard |
 | 12.11. | Repo öffentlich unter MIT; Git-Historie auf die GitHub-noreply-Adresse umgeschrieben. GitHub Actions baut bei jedem Push auf `main` die Installer für x64 und ARM64 (ARM64 cross-kompiliert) und veröffentlicht sie als Release `v<version>-build.<n>`; Pull Requests bauen nur zur Probe. Signiert wird pro Build mit einem Wegwerf-Zertifikat `CN=rice` |
+| 20.12. | Coding-Agent-Brücke Stufe 2: OpenCode (2.x) und Pi über je eine kleine Plugin-Datei, die `rice.exe --agent-hook` startet; Verbinden/Trennen in den Einstellungen. Pi fragt damit erstmals vor Befehlen und Dateiänderungen (Island und Terminal parallel) |
+| 20.12. | App-Starter als Modus der Island statt als eigenes Fenster: kein weiteres WebView (kein zusätzlicher Speicher), gleiche Federn und Materialien. Apps aus `shell:AppsFolder`, starten nur aus der gelieferten Liste, eigenes Tastenkürzel (Alt+Leertaste) |
+| 20.12. | Version 0.2: Jeder CI-Build hat seine eigene Version (Patch = Laufnummer, z. B. `0.2.47`, Release `v0.2.47`), jedes Release ist damit ein Patch-Update. Der Installer entfernt im selben UAC-Schritt die Zertifikate älterer CI-Builds, nie das der eigenen lokalen Builds |
 | 14.10. | Theme-Editor mit Standardwerten pro Theme: Hintergrund, Text, Akzent, Schriften, Textgröße, Island-/Panel-/Kachel-Rundung, Dichte, Tempo, Federung, Easing, Weichzeichnen, flüssiges Abspalten, Icon-Stil/-Stärke |
 | 14.10. | Alle UI-Texte über Kataloge, Deutsch und Englisch von Anfang an |
 | 14.10. | Island versteckt sich, wenn ein Fenster die Island-Zone überlappt; Maus oben mittig an die Kante → kommt zurück; kurzlebige Ereignisse blenden kurz ein |

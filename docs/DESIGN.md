@@ -316,6 +316,7 @@ Bedeutung nie nur über Farbe.
 | `clock` (Leerlauf) | Inhalt × 34 | Uhrzeit (Terminal mit Sekunden), Punkt bei ungelesenen Mitteilungen |
 | `music` / `music:expanded` | Inhalt × 34 / 392 × Inhalt | Cover, Titel · Interpret, Equalizer / Player mit Fortschritt |
 | `notification` | 392 × Inhalt | App-Icon, App, Titel, eine Zeile Text |
+| `heldNotifications` | 392 × Inhalt | Wie `notification`: Icon der neuesten App, „Während des Fokus“, „5 neue Mitteilungen“, die Absender. Fasst die Mitteilungen zusammen, die während der Fokuszeit still blieben (sobald der Fokus nicht mehr läuft bzw. die Vollbild-Pause schließt) |
 | `osd` | 264 × 42 | Icon nach Stufe, Balken, Wert |
 | `event` | Inhalt × 34 | Fortschrittsring in Kalenderfarbe, Titel, „in 5 Min“ |
 | `timer` / `stopwatch` | Inhalt × 34 | Restzeit des nächsten Timers (+n weitere) / laufende Zeit |
@@ -327,6 +328,7 @@ Bedeutung nie nur über Farbe.
 | `agentStatus` | Inhalt × 34 | Kleines Maskottchen, „Claude Code ist fertig“ bzw. „wartet auf dich“, Projekt |
 | `alarm` / `timerDone` / `pomodoroDone` | 392 × Inhalt | Wackelnde Glocke, Uhrzeit bzw. Name, Schlummern/+1 Min und Ausschalten/Stopp; beim Pomodoro „Pause starten“/„Fokus starten“ und Beenden |
 | `panel` | 800 × 556 | Kontrollzentrum |
+| `launcher` | 464 × Inhalt | App-Starter (§14.6): Suchfeld, bis zu 7 Treffer |
 
 ### 14.2 Arbitrierung
 
@@ -338,6 +340,7 @@ Bedeutung nie nur über Farbe.
 | Coding-Agent fragt | 102 | bis zur Antwort (hier oder im Terminal) | – |
 | Mitteilung | 100 | 4,8 s (pausiert bei Hover) | Mitteilungen |
 | Coding-Agent fertig/wartet | 99 | 4,2 s | – |
+| Mitteilungen aus dem Fokus | 98 | 8 s | Mitteilungen |
 | Pomodoro-Phasenwechsel | 95 | 5,2 s | Timer |
 | OSD | 90 | 1,7 s nach letzter Änderung | – |
 | Laden | 80 | 3,2 s | – |
@@ -360,7 +363,7 @@ verloren, wenn mehrere gleichzeitig fällig werden.
 | Maus oben mittig gegen die Kante drücken | kommt zurück, bis die Maus den Bereich verlässt |
 | Kurzlebiges Ereignis (Mitteilung, OSD, Laden, Termin) | blendet für seine Dauer ein (abschaltbar) |
 | Vollbild-App | versteckt, nur Wecker und abgelaufene Timer kommen durch |
-| Kontrollzentrum offen | immer sichtbar |
+| Kontrollzentrum oder App-Starter offen | immer sichtbar |
 
 Versteckt ist die Island vollständig durchklickbar.
 
@@ -373,12 +376,13 @@ Versteckt ist die Island vollständig durchklickbar.
 | Klick | Kontrollzentrum (Bereich der Aktivität) |
 | Mausrad | Lautstärke ± 4 % mit OSD (abschaltbar) |
 | Enter / Leertaste (fokussiert), globales Tastenkürzel | Kontrollzentrum umschalten |
+| Tastenkürzel des App-Starters (Standard Alt+Leertaste), Lupe im Kopf des Kontrollzentrums | App-Starter öffnen |
 | Esc, Klick daneben, Fokusverlust | schließen |
 | Klick auf Bubble | Kontrollzentrum mit dem Bereich dieser Aktivität (Schnellaktionen in der Vorschau wirken direkt) |
 
 ### 14.5 Kontrollzentrum
 
-Kopf: große Uhr + Datum · Akku, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
+Kopf: große Uhr + Datum · Akku, App-Starter, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
 Energie sparen, Abmelden, Neu starten, Herunterfahren).
 Links: große und kleine Kacheln (konfigurierbar), Lautstärke, Helligkeit, Medienkarte. Kacheln mit Details haben zwei
 Zonen: **Icon schaltet, Text öffnet** die Detailseite. Was dort zu frickelig wird, öffnet die Windows-Einstellungen.
@@ -388,6 +392,25 @@ Der Timer-Bereich hat vier Tabs: **Timer · Stoppuhr · Wecker · Pomodoro**. De
 mit Sessionpunkten; seine Einstellungen (Längen, lange Pause nach n Sessions, Autostart, Pause als Mitteilung oder
 Vollbild) liegen auf einer zweiten Fläche hinter dem Regler-Icon und zusätzlich im Einstellungsfenster.
 Der aktive Tab wächst und zeigt seine Beschriftung.
+
+### 14.6 App-Starter
+
+Die Island selbst wird zum Suchfeld – kein eigenes Fenster, kein Panel: Sie behält ihr Material und ihre Textfarben
+(`--color-on-island`), Radius wie Live-Aktivitäten. Oben das Suchfeld (Lupe auf der Achse der App-Icons, Eingabe in
+`--type-headline`), darunter durch eine Haarlinie getrennt bis zu 7 Zeilen: App-Icon (bzw. Symbol auf getönter Fläche
+für Befehle von rice), Name, und nur in der gewählten Zeile „Öffnen ↵“ bzw. „Ausführen ↵“. Die gewählte Zeile ist eine
+getönte Fläche, konzentrisch zur Form. Die Höhe folgt der Trefferzahl als Feder.
+
+- Ohne Eingabe: die meistgestarteten Apps, solange es keine gibt die Befehle.
+- Treffer: Name als Ganzes > Namensanfang > Wortanfänge („vis cod“) > Initialen („vsc“) > Teilwort > Buchstaben in
+  Reihenfolge; häufig gestartete Apps steigen etwas, aber nie über einen klar besseren Treffer. Groß-/Kleinschreibung
+  und Akzente zählen nicht.
+- Befehle: Pomodoro (Text je nach Zustand), Kontrollzentrum, Einstellungen, Wiedergabe/Nächster Titel (nur mit
+  Player), „Nicht stören“, Sperren, Energie sparen; eine getippte Zahl („25“, „timer 25“, „25 min“) bietet oben einen
+  Timer an.
+- Tastatur: ↑/↓ bzw. Tab wählen, Enter startet, Esc schließt. Maus: Überfahren wählt, Klick startet.
+- Beim Start einer App schließt die Island, ohne die Tastatur an das vorige Fenster zurückzugeben – die App übernimmt
+  sie. Startet sie nicht, öffnet der Starter wieder mit einer Fehlerzeile.
 
 ---
 
@@ -408,7 +431,10 @@ Ein eigenes Fenster je Monitor (`break.html`, siehe BACKEND §3.3). Es soll zum 
 
 - **Aufbau:** Uhrzeit oben · Zifferblatt mit Atemkreis, Fortschrittsring und Countdown (`--type-break`) · Sessionpunkte ·
   ein Tipp für die Pause · unten „Gedrückt halten zum Überspringen“ (`--break-hold`, auch per Leertaste/Enter halten).
-  Ist die Pause vorbei: Haken, „Bereit für die nächste Runde?“ und „Weiter arbeiten“.
+  Ist die Pause vorbei: Haken, „Bereit für die nächste Runde?“ und „Weiter arbeiten“. Läuft Musik (oder ist sie nur
+  pausiert), sitzt rechts unten ein Mini-Player: Cover, Titel, Interpret, Zurück/Wiedergabe/Weiter. Er hat dieselbe Höhe
+  und dasselbe Material wie der Halte-Knopf; beide runden über `--break-control-radius`. Rechts unten, weil die
+  Rahmen der Zitat-Themes links und oben liegen.
 - **Bewegung:** Hintergrund blendet ein, Inhalte steigen gestaffelt auf, Ausgang ist ein Ausblenden. Der Atemkreis atmet
   in `--break-breath` (4 s ein, 4 s aus, Beschriftung wechselt mit), das Ambiente-Licht driftet langsam
   (`--break-drift`). Reduzierte Bewegung: beides steht still.

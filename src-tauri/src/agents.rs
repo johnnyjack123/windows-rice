@@ -78,11 +78,16 @@ impl Agents {
     }
 }
 
-/// Opens the pipe for hook processes and brings the hooks of an older rice
-/// up to date.
+/// Opens the pipe for hook processes and brings the hooks and plugins of an
+/// older rice up to date.
 pub fn start(app: &AppHandle) {
     if let Err(error) = update_claude_hooks() {
         log::info!("agents: Claude Code hooks not updated ({})", error.message);
+    }
+    for id in [AgentId::OpenCode, AgentId::Pi] {
+        if let Err(error) = update_plugin(id) {
+            log::info!("agents: {id:?} plugin not updated ({})", error.message);
+        }
     }
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -195,9 +200,9 @@ pub fn respond(app: &AppHandle, id: &str, decision: Decision) -> BackendResult<(
     Ok(())
 }
 
-/// `agents_list`. OpenCode and Pi follow in a later step.
+/// `agents_list`
 pub fn list() -> Vec<AgentIntegration> {
-    vec![claude_integration()]
+    vec![claude_integration(), plugin_integration(AgentId::OpenCode), plugin_integration(AgentId::Pi)]
 }
 
 /// `agents_connect`
@@ -209,7 +214,11 @@ pub fn connect(id: AgentId) -> BackendResult<AgentIntegration> {
             edit_settings(&claude_settings()?, |settings| agents::claude_connect(settings, &exe).map(|()| true))?;
             Ok(claude_integration())
         }
-        AgentId::OpenCode | AgentId::Pi => Err(BackendError::not_supported(format!("{id:?} is not supported yet"))),
+        AgentId::OpenCode | AgentId::Pi => {
+            let file = plugin_file(id)?;
+            write_plugin(&file, &plugin_text(id)?)?;
+            Ok(plugin_integration(id))
+        }
     }
 }
 
@@ -220,7 +229,13 @@ pub fn disconnect(id: AgentId) -> BackendResult<AgentIntegration> {
             edit_settings(&claude_settings()?, |settings| Ok(agents::claude_disconnect(settings)))?;
             Ok(claude_integration())
         }
-        AgentId::OpenCode | AgentId::Pi => Err(BackendError::not_supported(format!("{id:?} is not supported yet"))),
+        AgentId::OpenCode | AgentId::Pi => {
+            let file = plugin_file(id)?;
+            if read_plugin(&file).is_some_and(|text| agents::is_rice_plugin(&text)) {
+                std::fs::remove_file(&file)?;
+            }
+            Ok(plugin_integration(id))
+        }
     }
 }
 
@@ -238,11 +253,90 @@ fn update_claude_hooks() -> BackendResult<()> {
     })
 }
 
-/// For the uninstaller (`rice.exe --disconnect-agents`): removes every hook.
+/// For the uninstaller (`rice.exe --disconnect-agents`): removes every hook and plugin.
 pub fn disconnect_all() {
-    if let Err(error) = disconnect(AgentId::Claude) {
-        eprintln!("rice: {}", error.message);
+    for id in [AgentId::Claude, AgentId::OpenCode, AgentId::Pi] {
+        if let Err(error) = disconnect(id) {
+            eprintln!("rice: {}", error.message);
+        }
     }
+}
+
+/// A folder from an environment variable, if it is set and not empty.
+fn env_dir(name: &str) -> Option<PathBuf> {
+    std::env::var_os(name).filter(|value| !value.is_empty()).map(PathBuf::from)
+}
+
+fn user_profile() -> BackendResult<PathBuf> {
+    env_dir("USERPROFILE").ok_or_else(|| BackendError::not_supported("no user profile"))
+}
+
+/// Where the agent keeps its configuration: OpenCode `%OPENCODE_CONFIG_DIR%`,
+/// `%XDG_CONFIG_HOME%\opencode` or `%USERPROFILE%\.config\opencode`; Pi
+/// `%PI_CODING_AGENT_DIR%` or `%USERPROFILE%\.pi\agent`.
+fn agent_dir(id: AgentId) -> BackendResult<PathBuf> {
+    match id {
+        AgentId::OpenCode => match env_dir("OPENCODE_CONFIG_DIR") {
+            Some(dir) => Ok(dir),
+            None => Ok(env_dir("XDG_CONFIG_HOME").map_or_else(|| user_profile().map(|p| p.join(".config")), Ok)?.join("opencode")),
+        },
+        AgentId::Pi => env_dir("PI_CODING_AGENT_DIR").map_or_else(|| Ok(user_profile()?.join(".pi").join("agent")), Ok),
+        AgentId::Claude => Err(BackendError::invalid_args("Claude Code has no plugin file")),
+    }
+}
+
+/// The file rice's plugin lives in; both agents load every file of that folder.
+fn plugin_file(id: AgentId) -> BackendResult<PathBuf> {
+    let (folder, name) = match id {
+        AgentId::OpenCode => ("plugins", "rice.js"),
+        _ => ("extensions", "rice.ts"),
+    };
+    Ok(agent_dir(id)?.join(folder).join(name))
+}
+
+fn plugin_text(id: AgentId) -> BackendResult<String> {
+    let exe = std::env::current_exe().map_err(BackendError::internal)?;
+    let exe = exe.to_string_lossy();
+    Ok(match id {
+        AgentId::OpenCode => agents::opencode_plugin(&exe),
+        _ => agents::pi_extension(&exe),
+    })
+}
+
+fn read_plugin(file: &Path) -> Option<String> {
+    std::fs::read_to_string(file).ok()
+}
+
+/// Writes rice's plugin; a file of the same name that rice did not write stays untouched.
+fn write_plugin(file: &Path, text: &str) -> BackendResult<()> {
+    if read_plugin(file).is_some_and(|existing| !agents::is_rice_plugin(&existing)) {
+        return Err(BackendError::invalid_args(format!("{} exists and is not rice's", file.display())));
+    }
+    if let Some(folder) = file.parent() {
+        std::fs::create_dir_all(folder)?;
+    }
+    atomic_write(file, text.as_bytes())?;
+    Ok(())
+}
+
+/// Rewrites rice's plugin of an older version (agents load it on their next start).
+fn update_plugin(id: AgentId) -> BackendResult<()> {
+    let file = plugin_file(id)?;
+    let Some(existing) = read_plugin(&file) else {
+        return Ok(());
+    };
+    let text = plugin_text(id)?;
+    if agents::is_rice_plugin(&existing) && existing != text {
+        log::info!("agents: updating rice's {id:?} plugin");
+        write_plugin(&file, &text)?;
+    }
+    Ok(())
+}
+
+fn plugin_integration(id: AgentId) -> AgentIntegration {
+    let available = agent_dir(id).is_ok_and(|dir| dir.is_dir());
+    let connected = plugin_file(id).ok().and_then(|file| read_plugin(&file)).is_some_and(|text| agents::is_rice_plugin(&text));
+    AgentIntegration { id, available, connected }
 }
 
 /// Claude Code's user settings: `%CLAUDE_CONFIG_DIR%` or `%USERPROFILE%\.claude`.
@@ -329,6 +423,21 @@ mod tests {
         std::fs::write(&path, "{ broken").unwrap();
         assert!(edit_settings(&path, |s| agents::claude_connect(s, "rice.exe").map(|()| true)).is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "{ broken");
+    }
+
+    #[test]
+    fn writes_only_its_own_plugin_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join("plugins").join("rice.js");
+        let text = agents::opencode_plugin("rice.exe");
+        // The folder is created; rewriting rice's own file is fine.
+        write_plugin(&file, &text).unwrap();
+        write_plugin(&file, &agents::opencode_plugin("other.exe")).unwrap();
+        assert!(agents::is_rice_plugin(&std::fs::read_to_string(&file).unwrap()));
+        // A file of the same name that rice did not write is never replaced.
+        std::fs::write(&file, "export default {}").unwrap();
+        assert!(write_plugin(&file, &text).is_err());
+        assert_eq!(std::fs::read_to_string(&file).unwrap(), "export default {}");
     }
 
     #[test]

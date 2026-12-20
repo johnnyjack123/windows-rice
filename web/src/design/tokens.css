@@ -160,6 +160,7 @@
   --icon-size-xl: 34px;
   --live-width: 392px;
   --live-width-compact: 304px;                 /* quick-action previews (timer, stopwatch, pomodoro) */
+  --launcher-width: 464px;                     /* app launcher: search field and results */
   --dot-size: 6px;                             /* status dots (unread, pomodoro sessions) */
   --pomo-dial-size: 184px;                     /* pomodoro dial in the control centre */
   --osd-width: 264px;
@@ -338,4 +339,5 @@
   --break-drift: 26s;                          /* slow drift of the ambient light */
   --ease-breath: cubic-bezier(0.45, 0, 0.55, 1);
   --break-hold: 1600ms;                        /* press-and-hold to skip */
+  --break-control-radius: var(--radius-full);  /* hold button and media player */
 }

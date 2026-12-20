@@ -105,6 +105,57 @@
               </div>
             </div>
           </div>
+          <div class="g-island g-island--live">
+            <div class="view view--heldNotifications">
+              <div class="nv">
+                <AppIcon name="Teams" />
+                <div class="truncate">
+                  <div class="nv-meta"><span class="truncate">{m.island.heldMeta}</span></div>
+                  <div class="nv-title truncate">{m.island.held(5)}</div>
+                  <div class="nv-body truncate">{fmt.list(['Teams', 'Signal', 'Outlook'])}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="g-island g-island--live g-island--fill">
+            <div class="view view--launcher">
+              <div class="launcher">
+                <label class="launcher__field">
+                  <Icon name="search" />
+                  <input value="co" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder} />
+                </label>
+                <ul class="launcher__list" role="listbox" aria-label={m.launcher.results}>
+                  <li class="launcher__row is-selected" role="option" aria-selected="true">
+                    <AppIcon name="Visual Studio Code" />
+                    <span class="launcher__name truncate">Visual Studio Code</span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <AppIcon name="Copilot" />
+                    <span class="launcher__name truncate">Copilot</span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <span class="launcher__glyph"><Icon name="dashboard" /></span>
+                    <span class="launcher__name truncate">{m.launcher.commands.controlCenter}</span>
+                    <span class="launcher__hint">{m.launcher.run}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="g-island g-island--live g-island--fill">
+            <div class="view view--launcher">
+              <div class="launcher">
+                <label class="launcher__field">
+                  <Icon name="search" />
+                  <input value="" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder} />
+                </label>
+                <p class="launcher__note is-error">{m.launcher.failed('Paint')}</p>
+                <p class="launcher__note">{m.launcher.noResults}</p>
+              </div>
+            </div>
+          </div>
           {#each [null, 'allow'] as decided (decided)}
             <div class="g-island g-island--live">
               <div class="view view--live view--agent">

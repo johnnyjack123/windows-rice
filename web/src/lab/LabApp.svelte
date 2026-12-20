@@ -94,6 +94,7 @@
     { key: 'w', label: () => l.wifiAction, run: () => mock?.debug.runAction('pomodoro.start') },
     { key: 'k', label: () => l.agentRequest, run: () => mock?.debug.agentRequest() },
     { key: 'j', label: () => l.agentStatus, run: () => mock?.debug.agentStatus() },
+    { key: 'o', label: () => l.launcher, run: () => mock?.debug.launcherHotkey() },
     {
       key: 'a',
       label: () => l.alarm,

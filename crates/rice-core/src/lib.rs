@@ -11,6 +11,7 @@ pub mod devices;
 pub mod edge;
 pub mod error;
 pub mod geometry;
+pub mod launcher;
 pub mod media;
 pub mod network;
 pub mod notifications;

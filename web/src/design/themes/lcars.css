@@ -493,7 +493,7 @@
   :scope .break__time {
     color: var(--accent);
   }
-  :scope .break__hold {
+  :scope :is(.break__hold, .break__media) {
     background: var(--_lilac);
     color: var(--_ink);
   }

@@ -25,7 +25,6 @@ export function createIslandContext(backend: Backend, engine: ThemeEngine): { ct
   panel.section = backend.settings.value.panel.lastSection;
   const timers = new TimersStore(() => backend.settings.value, (p) => backend.settings.patch(p));
   const pomodoro = new PomodoroStore(() => backend.settings.value, backend.transport, timers);
-  listenForActions(backend.transport, pomodoro);
 
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
   const controller: IslandController = new IslandController(registry, backend.transport, {
@@ -53,5 +52,6 @@ export function createIslandContext(backend: Backend, engine: ThemeEngine): { ct
 
   const ctx: IslandContext = { backend, engine, registry, controller, timers, pomodoro, ui, panel };
   registerBuiltinActivities(registry, ctx);
+  listenForActions(backend.transport, { pomodoro, timers, media: backend.media, controller });
   return { ctx, windowState: new IslandWindowState() };
 }

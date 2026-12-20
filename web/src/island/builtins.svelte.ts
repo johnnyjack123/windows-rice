@@ -12,6 +12,7 @@ import AgentView from './views/AgentView.svelte';
 import ChargingView from './views/ChargingView.svelte';
 import EventBubble from './views/EventBubble.svelte';
 import EventView from './views/EventView.svelte';
+import HeldNotificationsView from './views/HeldNotificationsView.svelte';
 import MusicBubble from './views/MusicBubble.svelte';
 import MusicPlayerView from './views/MusicPlayerView.svelte';
 import MusicView from './views/MusicView.svelte';
@@ -92,6 +93,10 @@ export function registerBuiltinActivities(registry: ActivityRegistry, ctx: Pick<
     },
   });
   registry.define({ id: 'osd', priority: PRIORITY.osd, view: OsdView, compact: false, transient: true, label: () => (ctx.ui.osd.kind === 'volume' ? m().osd.volume : m().osd.brightness) });
+  registry.define({
+    id: 'heldNotifications', priority: PRIORITY.heldNotifications, view: HeldNotificationsView, compact: false, transient: true, section: 'notifications',
+    label: () => m().island.held(ctx.ui.inbox.batch.length),
+  });
   registry.define({ id: 'charging', priority: PRIORITY.charging, view: ChargingView, compact: true, transient: true, label: () => m().island.charging });
   registry.define({
     id: 'event', priority: PRIORITY.event, view: EventView, bubble: EventBubble, compact: true, transient: true, section: 'calendar',
@@ -124,8 +129,10 @@ export function connectSources(ctx: IslandContext): () => void {
   const { backend, registry, timers, pomodoro, ui, controller } = ctx;
   const offs: Array<() => void> = [];
 
+  // Quiet focus: no banners while a focus phase runs (summed up afterwards).
+  const quietFocus = (): boolean => pomodoro.config.holdNotifications && pomodoro.focusing;
   offs.push(backend.notifications.posted.on((n) => {
-    if (backend.settings.value.notifications.dnd || controller.expanded) {
+    if (backend.settings.value.notifications.dnd || controller.expanded || ui.inbox.offer(n, quietFocus())) {
       return;
     }
     ui.notification = n;
@@ -217,6 +224,18 @@ export function connectSources(ctx: IslandContext): () => void {
           registry.hide('agent');
         } else {
           registry.show('agent', { bump: registry.has('agent') });
+        }
+      });
+    });
+
+    // Held notifications are summed up once the user can look again.
+    $effect(() => {
+      const quiet = quietFocus();
+      const covered = pomodoro.overlayOpen;
+      untrack(() => {
+        const listed = new Set(backend.notifications.items.map((n) => n.id));
+        if (ui.inbox.update(quiet, covered, (id) => listed.has(id)) && !controller.expanded) {
+          registry.show('heldNotifications', { ttl: 8000, bump: true });
         }
       });
     });

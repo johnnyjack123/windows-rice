@@ -133,6 +133,15 @@ body.gallery {
 .g-island--live {
   border-radius: var(--radius-live);
 }
+/* The launcher is wider than a gallery column; here it takes the column's width. */
+.g-island--fill {
+  display: flex;
+}
+.g-island--fill .view {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+}
 [data-theme="glass"] .g-island {
   background: var(--glass-tint);
   -webkit-backdrop-filter: blur(24px) saturate(1.7);

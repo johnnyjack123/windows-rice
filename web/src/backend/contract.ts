@@ -126,6 +126,8 @@ export interface PomodoroSettings {
   pauseWhenAway: boolean;
   /** Focus time stops while a full-screen app plays sound (`system://watching`); breaks keep running. */
   pauseWhileWatching: boolean;
+  /** No notification banners while a focus phase runs; the island sums them up once it ends. */
+  holdNotifications: boolean;
 }
 
 /** All persisted settings. The backend stores them as JSON or TOML. */
@@ -149,6 +151,8 @@ export interface Settings {
     scrollVolume: boolean;
     /** Accelerator string, e.g. "Super+Alt+Space". */
     hotkey: string;
+    /** Accelerator that opens the app launcher; "" = none. */
+    launcherHotkey: string;
   };
   panel: {
     sections: string[];
@@ -455,7 +459,20 @@ export interface AgentIntegration {
 // ── Automation (rice.exe --action) ───────────────────────────────────────
 
 /** An action other programs trigger with `rice.exe --action <name>` (docs/AUTOMATION.md). */
-export type RiceAction = 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop';
+export type RiceAction =
+  | 'pomodoro.start' | 'pomodoro.pause' | 'pomodoro.resume' | 'pomodoro.skip' | 'pomodoro.stop' | 'pomodoro.toggle'
+  | 'timer.start'
+  | 'media.toggle' | 'media.next' | 'media.previous'
+  | 'island.toggle' | 'launcher.toggle';
+
+/** An app of the Start menu, as the launcher lists it. */
+export interface LauncherApp {
+  /** AUMID or Start menu parsing name; the only thing `launcher_launch` accepts. */
+  id: string;
+  name: string;
+  /** How often it was started from rice. */
+  launches: number;
+}
 
 /** What carrying out an action changed; `unchanged` = nothing to do (e.g. `pomodoro.start` while a pomodoro runs). */
 export type ActionOutcome = 'done' | 'unchanged';
@@ -464,6 +481,8 @@ export type ActionOutcome = 'done' | 'unchanged';
 export interface ActionRun {
   id: string;
   action: RiceAction;
+  /** Only `timer.start`: length in minutes (1–1440, checked by the backend). */
+  minutes?: number;
 }
 
 
@@ -561,10 +580,18 @@ export interface Commands {
 
   island_configure: { args: { width: number; height: number }; result: void };
   island_set_hit_regions: { args: { rects: Rect[] }; result: void };
-  island_set_expanded: { args: { expanded: boolean }; result: void };
+  /** Expanded islands take the keyboard. On collapse it goes back to the previous app unless `restoreFocus` is false. */
+  island_set_expanded: { args: { expanded: boolean; restoreFocus?: boolean }; result: void };
   island_occlusion: { args: void; result: Occlusion };
   /** While on, `island://cursor` reports the cursor (a mascot follows it). Off again after a page reload. */
   island_track_cursor: { args: { enabled: boolean }; result: void };
+
+  /** Apps of the Start menu (packaged and classic), read afresh (takes up to a second). */
+  launcher_apps: { args: void; result: LauncherApp[] };
+  /** App icon as PNG data URL; null if Windows has none. Only ids of the last `launcher_apps`, else `not_found`. */
+  launcher_icon: { args: { id: string }; result: string | null };
+  /** Starts an app of the last `launcher_apps` and counts the start; `not_found` for any other id. */
+  launcher_launch: { args: { id: string }; result: void };
 
   window_open_settings: { args: { page?: string }; result: void };
 
@@ -624,7 +651,7 @@ export interface Commands {
   /** Answers a request; `not_found` if the agent stopped waiting meanwhile. → `agents://resolved`. */
   agents_respond: { args: { id: string; decision: AgentDecision }; result: void };
   agents_list: { args: void; result: AgentIntegration[] };
-  /** Registers rice's hook in the agent's configuration (with a backup of the file). */
+  /** Connects the agent: Claude Code gets rice's hooks in settings.json (with a backup), OpenCode and Pi rice's plugin file. */
   agents_connect: { args: { id: AgentId }; result: AgentIntegration };
   agents_disconnect: { args: { id: AgentId }; result: AgentIntegration };
 
@@ -669,6 +696,8 @@ export interface Events {
   'island://focus-lost': null;
   /** Global hotkey pressed. */
   'island://toggle': null;
+  /** Launcher hotkey pressed. */
+  'island://launcher': null;
 
   /** Break shown or updated; null = closing (fade out). */
   'break://state': BreakOverlay | null;

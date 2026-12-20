@@ -1,8 +1,9 @@
 # rice
 
 Ein Windows-Desktop-Rice: eine **Dynamic Island**, die per Klick zum Kontrollzentrum wird (Mitteilungen, Medien,
-Kalender, Aufgaben, Timer, Systemmonitor, Schnelleinstellungen mit WLAN-/Bluetooth-Untermenüs). Später kommen
-Taskleiste, App-Launcher und weitere Module dazu. Stack: Tauri 2 + Rust + Svelte 5.
+Kalender, Aufgaben, Timer, Pomodoro, Systemmonitor, Schnelleinstellungen mit WLAN-/Bluetooth-Untermenüs) und per
+Alt+Leertaste zum App-Starter. Coding-Agents (Claude Code, OpenCode, Pi) fragen in der Island um Erlaubnis. Später
+kommen Taskleiste und weitere Module dazu. Stack: Tauri 2 + Rust + Svelte 5.
 
 > **Status: Phase 1 – Frontend fertig, Rust-Backend im Aufbau.** Das komplette Frontend läuft im Browser gegen ein
 > Mock-Backend. Das Rust-Backend entsteht schrittweise nach [`docs/BACKEND.md`](docs/BACKEND.md) (Stand: §7); Plan und
@@ -10,9 +11,9 @@ Taskleiste, App-Launcher und weitere Module dazu. Stack: Tauri 2 + Rust + Svelte
 
 ## Herunterladen
 
-Bei jedem Commit auf `main` baut GitHub Actions die Installer neu: unter
-[Releases](https://github.com/johnnyjack123/windows-rice/releases) liegt `rice_<version>_arm64-setup.exe` (Windows auf
-ARM, z. B. Snapdragon) und `rice_<version>_x64-setup.exe` (Intel/AMD). Der Installer ist nicht von einer
+Bei jedem Commit auf `main` baut GitHub Actions die Installer neu und veröffentlicht sie als eigene Version
+(`v0.2.<Laufnummer>`): unter [Releases](https://github.com/johnnyjack123/windows-rice/releases) liegt
+`rice_<version>_arm64-setup.exe` (Windows auf ARM, z. B. Snapdragon) und `rice_<version>_x64-setup.exe` (Intel/AMD). Der Installer ist nicht von einer
 Zertifizierungsstelle signiert: SmartScreen warnt deshalb beim ersten Start („Weitere Informationen“ → „Trotzdem
 ausführen“), und die Installation fragt einmal per Benutzerkontensteuerung, ob sie das selbstsignierte Zertifikat
 des Identitätspakets vertrauen darf (nötig für das Lesen von Mitteilungen).

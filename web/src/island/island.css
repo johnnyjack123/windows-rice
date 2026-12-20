@@ -334,8 +334,8 @@
   color: var(--color-on-island);
 }
 
-/* ── Notification banner ────────────────────────────────────────────────── */
-.view--notification {
+/* ── Notification banner (also the summary of notifications held during focus) ── */
+:is(.view--notification, .view--heldNotifications) {
   --view-radius: var(--radius-live);
   width: var(--live-width);
   padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
@@ -365,6 +365,99 @@
 .nv-body {
   font: var(--type-body);
   color: var(--color-on-island-muted);
+}
+
+/* ── App launcher ─────────────────────────────────────────────────────────
+   The island itself grows into a search field with results: island
+   material and island text, not the control centre's surface. Rows are
+   concentric with the shape; the search icon sits on the axis of the icons. */
+.island.is-launcher {
+  cursor: default;
+  user-select: auto;
+}
+.view--launcher {
+  --view-radius: var(--radius-live);
+  width: var(--launcher-width);
+  padding: var(--space-2);
+  color: var(--color-on-island);
+}
+.launcher__field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: calc(var(--control-height) + var(--space-2));
+  padding-inline: calc(var(--space-2) + (var(--app-icon-size) - var(--icon-size)) / 2) var(--space-2);
+  color: var(--color-on-island-muted);
+}
+.launcher__field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  font: var(--type-headline);
+  color: var(--color-on-island);
+  cursor: text;
+}
+.launcher__field input::placeholder {
+  color: var(--color-on-island-muted);
+}
+.launcher__list {
+  display: grid;
+  margin: var(--space-1) 0 0;
+  padding: var(--space-1) 0 0;
+  border-top: 1px solid color-mix(in srgb, var(--color-on-island) var(--mix-border-strong), transparent);
+  list-style: none;
+}
+.launcher__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-2);
+  border-radius: max(var(--radius-min), calc(var(--radius-live) - var(--space-2)));
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.launcher__row.is-selected {
+  background: color-mix(in srgb, var(--color-on-island) var(--mix-container-high), transparent);
+}
+.launcher__row .app-icon,
+.launcher__glyph {
+  width: var(--app-icon-size);
+  height: var(--app-icon-size);
+  border-radius: min(50%, max(var(--radius-min), calc(var(--radius-live) - var(--space-2) - var(--space-1))));
+}
+.launcher__glyph {
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-on-island) var(--mix-container), transparent);
+  color: var(--color-on-island);
+  --icon-fill: 1;
+}
+.launcher__name {
+  font: var(--type-title);
+}
+.launcher__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--type-caption);
+  color: var(--color-on-island-muted);
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.launcher__row.is-selected .launcher__hint {
+  opacity: 1;
+}
+.launcher__note {
+  margin: var(--space-1) 0 0;
+  padding: var(--space-2) var(--space-2) var(--space-1) calc(var(--space-2) + (var(--app-icon-size) - var(--icon-size)) / 2);
+  font: var(--type-body);
+  color: var(--color-on-island-muted);
+}
+.launcher__note.is-error {
+  color: var(--color-negative);
 }
 
 /* ── OSD (volume, brightness) ───────────────────────────────────────────── */

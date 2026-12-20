@@ -100,6 +100,14 @@ export const fmt = {
   },
 
   /**
+   * @param items - Names.
+   * @returns "Signal, Teams und Outlook" / "Signal, Teams, and Outlook".
+   */
+  list(items: string[]): string {
+    return new Intl.ListFormat(i18n.tag, { style: 'long', type: 'conjunction' }).format(items);
+  },
+
+  /**
    * @param seconds - Duration in seconds.
    * @returns "3:41" or "1:02:03".
    */

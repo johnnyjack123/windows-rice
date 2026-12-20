@@ -27,8 +27,8 @@ pub fn on_config_changed(app: &AppHandle, stored: &Value) {
         // The island zone grows with the offset.
         island::refresh_occlusion(app);
     }
-    if previous.hotkey != next.hotkey {
-        hotkey::register(app, &next.hotkey);
+    if previous.hotkey != next.hotkey || previous.launcher_hotkey != next.launcher_hotkey {
+        hotkey::register(app, &next.hotkey, &next.launcher_hotkey);
     }
     if previous.hide_windows_banners != next.hide_windows_banners {
         notifications::on_setting_changed(app);

@@ -81,7 +81,8 @@ export class PomodoroStore {
 
   private ticker: ReturnType<typeof setInterval> | null = null;
   /** The break window is showing. */
-  private overlayOpen = false;
+  /** Whether the full-screen break window is up. */
+  overlayOpen = $state(false);
   /** The session is locked or the computer sleeps. */
   private away = false;
   /** A full-screen app in front plays sound. */
@@ -133,6 +134,11 @@ export class PomodoroStore {
   /** Whether a cycle is in progress (anything but idle). */
   get active(): boolean {
     return this.state.status !== 'idle';
+  }
+
+  /** Whether a focus phase is counting (not paused, not waiting). */
+  get focusing(): boolean {
+    return this.state.phase === 'focus' && this.state.status === 'running';
   }
 
   /** Whether the current phase is a break. */

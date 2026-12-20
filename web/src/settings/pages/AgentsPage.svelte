@@ -16,7 +16,7 @@
   let error = $state<string | null>(null);
 
   onMount(() => {
-    void backend.agents.loadIntegrations().catch(() => (error = s.errorGeneric));
+    void backend.agents.loadIntegrations().catch(() => (error = s.errorLoad));
   });
 
   async function toggle(agent: AgentIntegration, connected: boolean): Promise<void> {
@@ -25,7 +25,7 @@
     try {
       await backend.agents.setConnected(agent.id, connected);
     } catch (err) {
-      error = errorCode(err) === 'invalid_args' ? s.errorInvalid : s.errorGeneric;
+      error = errorCode(err) === 'invalid_args' ? s.errorInvalid[agent.id] : s.errorGeneric(names[agent.id]);
     } finally {
       busy = false;
     }
@@ -38,7 +38,7 @@
     <div class="settings-card__title">{s.title}</div>
     <div class="settings-card__hint">{s.intro}</div>
     {#each agents as agent (agent.id)}
-      <Setting label={names[agent.id]} hint={agent.available ? s.claudeHint : s.notFound}>
+      <Setting label={names[agent.id]} hint={agent.available ? s.hints[agent.id] : s.notFound(names[agent.id])}>
         <Switch
           checked={agent.connected}
           label={names[agent.id]}
@@ -48,7 +48,6 @@
       </Setting>
     {/each}
     {#if error}<Banner tone="error" icon="error" title={error} />{/if}
-    <div class="settings-card__hint">{s.later}</div>
   </section>
 
   <section class="settings-card">
