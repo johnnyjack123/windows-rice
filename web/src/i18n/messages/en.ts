@@ -564,13 +564,21 @@ export const en: Messages = {
     agents: {
       intro: 'When a coding agent asks for permission, the question appears in the island. Decide there – or in the terminal as usual.',
       title: 'Agents',
-      claudeHint: "Adds a hook to Claude Code's settings (settings.json). The previous file is backed up as settings.json.rice-backup first.",
-      notFound: 'Not found – Claude Code has not been used on this computer yet.',
-      later: 'OpenCode and Pi follow in a later version.',
+      hints: {
+        claude: "Adds a hook to Claude Code's settings (settings.json). The previous file is backed up as settings.json.rice-backup first.",
+        opencode: "Puts the plugin rice.js into OpenCode's plugin folder. OpenCode only asks for rules set to “ask” (opencode.jsonc → permissions); takes effect when OpenCode starts next.",
+        pi: "Puts the extension rice.ts into Pi's extensions folder. Pi never asks on its own – with it, it asks before commands and file changes, in the island and in the terminal. While rice is not running, Pi works as usual.",
+      },
+      notFound: (agent: string) => `Not found – ${agent} has not been used on this computer yet.`,
       safety: 'Safety',
       safetyRules: "rice never allows anything on its own. If rice is not running, you don't answer or something goes wrong, the agent asks in the terminal as usual. New questions ignore clicks for half a second, so you cannot agree by accident.",
-      errorInvalid: "Claude Code's settings.json is not valid JSON. rice changes it only once it is repaired.",
-      errorGeneric: "Claude Code's settings could not be changed.",
+      errorInvalid: {
+        claude: "Claude Code's settings.json is not valid JSON. rice changes it only once it is repaired.",
+        opencode: "OpenCode's plugin folder already holds a rice.js that rice did not write. rice leaves it alone.",
+        pi: "Pi's extensions folder already holds a rice.ts that rice did not write. rice leaves it alone.",
+      },
+      errorLoad: 'The coding agents could not be read.',
+      errorGeneric: (agent: string) => `The settings of ${agent} could not be changed.`,
     },
     language: {
       label: 'Interface language',

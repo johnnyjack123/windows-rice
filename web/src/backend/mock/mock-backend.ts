@@ -105,7 +105,11 @@ export class MockBackend implements Transport {
   };
   private pool = 0;
   private agentRequests: AgentRequest[] = [];
-  private agentIntegrations: AgentIntegration[] = [{ id: 'claude', available: true, connected: false }];
+  private agentIntegrations: AgentIntegration[] = [
+    { id: 'claude', available: true, connected: false },
+    { id: 'opencode', available: true, connected: false },
+    { id: 'pi', available: false, connected: false },
+  ];
   private agentPool = 0;
   private launcherApps = LAUNCHER_APPS.map((app) => ({ ...app }));
   private statusPool = 0;

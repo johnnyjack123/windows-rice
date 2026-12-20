@@ -1,7 +1,8 @@
 //! Coding agents asking for permission through the island
 //! (docs/BACKEND.md §4 "Coding-Agents"): the pipe protocol between a hook
 //! process and rice, readable descriptions of tool calls, Claude Code's hook
-//! payloads and answers, and rice's entries in Claude Code's settings.
+//! payloads and answers, rice's entries in Claude Code's settings, and the
+//! plugin files rice puts into OpenCode and Pi.
 
 use crate::contract::{AgentStatusState, ToolKind};
 use serde::{Deserialize, Serialize};
@@ -57,15 +58,24 @@ pub struct PipeAnswer {
 }
 
 /// What a tool call does, and its most telling argument (command, path, URL).
+/// Knows the tools of Claude Code (`Bash`, `Edit` …), OpenCode (`shell`,
+/// `edit` …) and Pi (`bash`, `write` …); OpenCode questions without a known
+/// call carry the permission's `resources` instead.
 pub fn describe(tool: &str, input: &Value) -> (ToolKind, String) {
-    let field = |names: &[&str]| names.iter().find_map(|n| input[*n].as_str()).unwrap_or_default().to_owned();
-    let (kind, detail) = match tool {
-        "Bash" | "PowerShell" => (ToolKind::Command, field(&["command"])),
-        "Edit" | "MultiEdit" | "NotebookEdit" => (ToolKind::Edit, field(&["file_path", "notebook_path"])),
-        "Write" => (ToolKind::Write, field(&["file_path"])),
-        "Read" | "Glob" | "Grep" | "LS" => (ToolKind::Read, field(&["file_path", "pattern", "path"])),
-        "WebFetch" => (ToolKind::Fetch, field(&["url"])),
-        "WebSearch" => (ToolKind::Fetch, field(&["query"])),
+    let field = |names: &[&str]| {
+        names.iter().find_map(|n| input[*n].as_str()).map(str::to_owned).unwrap_or_else(|| {
+            let resources = input["resources"].as_array().into_iter().flatten().filter_map(Value::as_str);
+            resources.collect::<Vec<_>>().join(" · ")
+        })
+    };
+    let paths = ["file_path", "filePath", "notebook_path", "path"];
+    let (kind, detail) = match tool.to_ascii_lowercase().as_str() {
+        "bash" | "powershell" | "shell" => (ToolKind::Command, field(&["command"])),
+        "edit" | "multiedit" | "notebookedit" | "patch" | "apply_patch" => (ToolKind::Edit, field(&paths)),
+        "write" => (ToolKind::Write, field(&paths)),
+        "read" | "glob" | "grep" | "ls" | "list" | "find" => (ToolKind::Read, field(&["file_path", "filePath", "pattern", "path"])),
+        "webfetch" | "fetch" => (ToolKind::Fetch, field(&["url"])),
+        "websearch" => (ToolKind::Fetch, field(&["query"])),
         _ => match tool.strip_prefix("mcp__").and_then(|rest| rest.split_once("__")) {
             Some((server, name)) => (ToolKind::Mcp, format!("{server} · {name}")),
             None => (ToolKind::Other, format!("{tool} {}", compact(input))),
@@ -162,6 +172,71 @@ pub fn claude_answer(decision: Decision) -> Option<Value> {
         Decision::Terminal => return None,
     };
     Some(json!({ "hookSpecificOutput": { "hookEventName": "PermissionRequest", "decision": decision } }))
+}
+
+/// The pipe message for a line from rice's OpenCode plugin or Pi extension
+/// (`{"event": "permission" | "status", "session", "cwd", …}`); `None` for
+/// anything else. Their questions never come from a subagent rice could tell apart.
+pub fn plugin_message(agent: &str, payload: &Value) -> Option<PipeMessage> {
+    let text = |name: &str| payload[name].as_str().unwrap_or_default().to_owned();
+    let (agent, session, cwd) = (agent.to_owned(), text("session"), text("cwd"));
+    match payload["event"].as_str()? {
+        "permission" => Some(PipeMessage::Permission {
+            v: PROTOCOL,
+            agent,
+            session,
+            subagent: None,
+            cwd,
+            tool: payload["tool"].as_str().filter(|t| !t.is_empty())?.to_owned(),
+            input: payload["input"].clone(),
+        }),
+        "status" => Some(PipeMessage::Status {
+            v: PROTOCOL,
+            agent,
+            session,
+            cwd,
+            state: match payload["state"].as_str()? {
+                "done" => AgentStatusState::Done,
+                "waiting" => AgentStatusState::Waiting,
+                _ => return None,
+            },
+            message: payload["message"].as_str().map(|m| clip(m.trim(), MESSAGE_MAX)).filter(|m| !m.is_empty()),
+        }),
+        _ => None,
+    }
+}
+
+/// What the hook prints for rice's plugins. "terminal" tells them the user
+/// wants to answer there; no output at all means rice was not reachable.
+pub fn plugin_answer(decision: Decision) -> &'static str {
+    match decision {
+        Decision::Allow => "allow",
+        Decision::Deny => "deny",
+        Decision::Terminal => "terminal",
+    }
+}
+
+/// First line of every plugin file rice writes; files without it are not rice's.
+pub const PLUGIN_MARKER: &str = "// rice: coding-agent bridge.";
+
+/// rice's OpenCode plugin (`plugins\rice.js`), starting `exe` as its hook.
+pub fn opencode_plugin(exe: &str) -> String {
+    with_exe(include_str!("../assets/opencode-plugin.js"), exe)
+}
+
+/// rice's Pi extension (`extensions\rice.ts`), starting `exe` as its hook.
+pub fn pi_extension(exe: &str) -> String {
+    with_exe(include_str!("../assets/pi-extension.ts"), exe)
+}
+
+fn with_exe(template: &str, exe: &str) -> String {
+    // A JSON string is a valid JavaScript string literal.
+    template.replace("__RICE_EXE__", &json!(exe).to_string())
+}
+
+/// Whether a plugin file is one rice wrote (and may replace or delete).
+pub fn is_rice_plugin(text: &str) -> bool {
+    text.trim_start_matches('\u{feff}').starts_with(PLUGIN_MARKER)
 }
 
 /// Hook events rice registers in Claude Code: (event, matcher, timeout in s).
@@ -333,6 +408,49 @@ mod tests {
         assert!(matches!(claude_message(&idle), Some(PipeMessage::Status { state: AgentStatusState::Waiting, .. })));
         assert_eq!(claude_message(&json!({ "hook_event_name": "Notification", "notification_type": "permission_prompt" })), None);
         assert_eq!(claude_message(&json!({ "hook_event_name": "PreToolUse" })), None);
+    }
+
+    #[test]
+    fn describes_opencode_and_pi_calls() {
+        assert_eq!(describe("shell", &json!({ "command": "git status" })), (ToolKind::Command, "git status".into()));
+        assert_eq!(describe("shell", &json!({ "resources": ["git add .", "git commit"] })), (ToolKind::Command, "git add . · git commit".into()));
+        assert_eq!(describe("edit", &json!({ "path": r"C:\x\a.rs" })), (ToolKind::Edit, r"C:\x\a.rs".into()));
+        assert_eq!(describe("write", &json!({ "path": "b.ts", "content": "x" })), (ToolKind::Write, "b.ts".into()));
+        assert_eq!(describe("powershell", &json!({ "command": "dir" })), (ToolKind::Command, "dir".into()));
+        assert_eq!(describe("webfetch", &json!({ "url": "https://x.dev" })), (ToolKind::Fetch, "https://x.dev".into()));
+    }
+
+    #[test]
+    fn reads_plugin_messages() {
+        let ask = json!({ "event": "permission", "session": "ses_1", "cwd": r"C:\rice", "tool": "bash", "input": { "command": "ls" } });
+        assert_eq!(
+            plugin_message("pi", &ask),
+            Some(PipeMessage::Permission {
+                v: PROTOCOL, agent: "pi".into(), session: "ses_1".into(), subagent: None, cwd: r"C:\rice".into(),
+                tool: "bash".into(), input: json!({ "command": "ls" }),
+            })
+        );
+        let done = json!({ "event": "status", "session": "s", "cwd": "", "state": "done" });
+        assert!(matches!(plugin_message("opencode", &done), Some(PipeMessage::Status { state: AgentStatusState::Done, message: None, .. })));
+        assert_eq!(plugin_message("pi", &json!({ "event": "status", "state": "busy" })), None);
+        assert_eq!(plugin_message("pi", &json!({ "event": "permission", "tool": "" })), None);
+        assert_eq!(plugin_message("pi", &json!({ "hook_event_name": "Stop" })), None);
+        assert_eq!(plugin_answer(Decision::Allow), "allow");
+        assert_eq!(plugin_answer(Decision::Deny), "deny");
+        assert_eq!(plugin_answer(Decision::Terminal), "terminal");
+    }
+
+    #[test]
+    fn writes_plugins_that_start_this_rice() {
+        let exe = r"C:\Program Files\rice\rice.exe";
+        for text in [opencode_plugin(exe), pi_extension(exe)] {
+            assert!(is_rice_plugin(&text));
+            assert!(!text.contains("__RICE_EXE__"));
+            assert!(text.contains(r#""C:\\Program Files\\rice\\rice.exe""#), "{text}");
+        }
+        assert!(opencode_plugin(exe).contains(r#"["--agent-hook", "opencode"]"#));
+        assert!(pi_extension(exe).contains(r#"["--agent-hook", "pi"]"#));
+        assert!(!is_rice_plugin("export default {}"));
     }
 
     #[test]

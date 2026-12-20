@@ -651,7 +651,7 @@ export interface Commands {
   /** Answers a request; `not_found` if the agent stopped waiting meanwhile. → `agents://resolved`. */
   agents_respond: { args: { id: string; decision: AgentDecision }; result: void };
   agents_list: { args: void; result: AgentIntegration[] };
-  /** Registers rice's hook in the agent's configuration (with a backup of the file). */
+  /** Connects the agent: Claude Code gets rice's hooks in settings.json (with a backup), OpenCode and Pi rice's plugin file. */
   agents_connect: { args: { id: AgentId }; result: AgentIntegration };
   agents_disconnect: { args: { id: AgentId }; result: AgentIntegration };
 

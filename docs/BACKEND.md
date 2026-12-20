@@ -303,21 +303,22 @@ Island neue Mitteilungen; im Infocenter von Windows bleiben sie. Recherche (Okto
 - **Offen, früh testen:** ob `ShowBanner = 0` auch Wecker-/Anruf-Toasts betrifft, und ob der Listener Mitteilungen
   klassischer Desktop-Apps (Discord, Outlook, Signal) sieht.
 
-### Coding-Agents (Claude Code; OpenCode und Pi folgen)
+### Coding-Agents (Claude Code, OpenCode, Pi)
 
-Fragt ein Coding-Agent um Erlaubnis für ein Werkzeug, erscheint die Frage in der Island. rice registriert sich dafür
-als Hook des Agents; der Hook-Prozess ist rice selbst (`rice.exe --agent-hook claude`, Exec-Form ohne Shell) und
-spricht über eine Named Pipe mit der laufenden Instanz.
+Fragt ein Coding-Agent um Erlaubnis für ein Werkzeug, erscheint die Frage in der Island. Der Hook-Prozess ist immer
+rice selbst (`rice.exe --agent-hook claude|opencode|pi`, Exec-Form ohne Shell) und spricht über eine Named Pipe mit der
+laufenden Instanz. Claude Code startet ihn als eingetragenen Hook, OpenCode und Pi über ein kleines Plugin, das rice in
+ihren Ordner legt.
 
 | Command / Event | Verhalten |
 |---|---|
 | `agents_pending` | Wartende Anfragen, älteste zuerst (nach einem Neuladen der Island). |
 | `agents_respond { id, decision }` | `allow` / `deny` / `terminal` an den wartenden Hook. Unbekannte Id (schon im Terminal beantwortet, Agent gibt auf) → `not_found`. Das `agents://resolved` sendet der wartende Hook-Task. |
-| `agents_list` | Integrationen: `available` = Konfigurationsordner gefunden (`%CLAUDE_CONFIG_DIR%` bzw. `%USERPROFILE%\.claude`), `connected` = rice' Hooks stehen in `settings.json`. |
-| `agents_connect { id }` / `agents_disconnect { id }` | Hooks eintragen bzw. entfernen; nur rice' Einträge, alle anderen Hooks und Schlüssel bleiben (Reihenfolge erhalten). Vorher Kopie als `settings.json.rice-backup`, dann atomar schreiben; ungültiges JSON → `invalid_args`, die Datei bleibt unangetastet. OpenCode/Pi → `not_supported`. |
+| `agents_list` | Integrationen von Claude Code, OpenCode und Pi: `available` = Konfigurationsordner gefunden, `connected` = rice' Hooks stehen in `settings.json` bzw. rice' Plugin-Datei liegt dort. Ordner: Claude `%CLAUDE_CONFIG_DIR%` bzw. `%USERPROFILE%\.claude`; OpenCode `%OPENCODE_CONFIG_DIR%`, `%XDG_CONFIG_HOME%\opencode` bzw. `%USERPROFILE%\.config\opencode`; Pi `%PI_CODING_AGENT_DIR%` bzw. `%USERPROFILE%\.pi\agent`. |
+| `agents_connect { id }` / `agents_disconnect { id }` | Claude: Hooks eintragen bzw. entfernen; nur rice' Einträge, alle anderen Hooks und Schlüssel bleiben (Reihenfolge erhalten). Vorher Kopie als `settings.json.rice-backup`, dann atomar schreiben; ungültiges JSON → `invalid_args`, die Datei bleibt unangetastet. OpenCode/Pi: `plugins\rice.js` bzw. `extensions\rice.ts` schreiben bzw. löschen – nur Dateien, deren erste Zeile `// rice: coding-agent bridge.` ist; eine fremde Datei gleichen Namens → `invalid_args`. |
 | → `agents://request` | Neue Anfrage: Agent, Projekt (letzter Ordner von `cwd`), Werkzeug, Art (`command`, `edit`, `write`, `read`, `fetch`, `mcp`, `other`) und das aussagekräftigste Argument (Befehl, Pfad, URL; höchstens 600 Zeichen); `summary` = die Beschreibung des Agents (`description` bei Befehlen und Subagents, höchstens 160 Zeichen) oder `null`. |
 | → `agents://resolved` | Anfrage erledigt – hier, im Terminal, durch Zeitablauf oder weil der Agent aufgegeben hat. |
-| → `agents://status` | `done` (Hook `Stop`, mit dem Anfang der letzten Antwort) oder `waiting` (`Notification` mit `idle_prompt`). |
+| → `agents://status` | `done` (Claude: Hook `Stop`, mit dem Anfang der letzten Antwort; OpenCode: `session.idle`; Pi: `agent_settled`, außer nach Esc) oder `waiting` (Claude: `Notification` mit `idle_prompt`). |
 
 **Hooks in Claude Code:** `PermissionRequest` (Matcher `*`, Timeout 600 s), dazu `PostToolBatch`, `Stop` und
 `Notification` (`idle_prompt`) – diese drei melden nur und laufen im Hintergrund (`"async": true`, 10 s).
@@ -339,6 +340,22 @@ Der wartende Hook bekommt `terminal` und endet ohne Ausgabe. Findet rice beim St
 Installation bleiben unberührt. Claude Code liest Hooks beim Sitzungsstart, neue Hooks gelten also erst in neuen
 Sitzungen.
 
+**OpenCode (ab 2.x) und Pi.** Beide Plugins schicken dem Hook eine eigene JSON-Zeile auf stdin –
+`{"event":"permission","session","cwd","tool","input"}` bzw. `{"event":"status","session","cwd","state":"done"}` – und
+lesen auf stdout `allow`, `deny`, `terminal` oder nichts (rice nicht erreichbar). Eine Frage zieht das Plugin zurück,
+indem es den Hook-Prozess beendet; rice sieht das Ende der Pipe und nimmt die Frage aus der Island.
+- **OpenCode** (`plugins\rice.js`, läuft im OpenCode-Dienst): reagiert auf `permission.asked` – OpenCode fragt nur bei
+  Regeln mit `ask`, Standard ist „alles erlaubt“. Werkzeug und Eingabe kommen aus `tool` `execute.before` (über
+  `source.id`), sonst Aktion und `resources`. Antwort per `permission.reply` (`once` bzw. `reject`); der eigene Dialog von
+  OpenCode bleibt parallel, wer zuerst antwortet, gilt. `permission.replied`, `session.idle` und
+  `session.execution.interrupted` ziehen offene Fragen zurück. `terminal` oder keine Antwort: OpenCode fragt selbst.
+- **Pi** (`extensions\rice.ts`): Pi fragt von sich aus nie. Die Erweiterung hält `bash`, `powershell`, `edit` und
+  `write` im Ereignis `tool_call` an und fragt rice; nach 300 ms zusätzlich im Terminal (Erlauben, Für diese Sitzung
+  erlauben, Ablehnen) – wer zuerst antwortet, gilt, der andere wird zurückgezogen. Esc lehnt ab. Antwortet rice gar
+  nicht (läuft nicht), erlaubt sie wie Pi ohne Erweiterung; `terminal` überlässt die Entscheidung der Frage im Terminal.
+- Beim Start ersetzt rice eigene Plugin-Dateien einer älteren Version (andere `rice.exe`, anderer Inhalt); sie gelten
+  ab dem nächsten Start des Agents. Lesende Werkzeuge bleiben bei Pi ungefragt.
+
 **Sicherheitsregeln (verbindlich)**
 
 - rice erlaubt **nie** von selbst: Zweifel, Fehler, Zeitablauf (15 min), unbekannte Protokollversion oder unbekannter
@@ -354,7 +371,7 @@ Sitzungen.
   Werkzeug und Detail, ohne Eingaben und Ergebnisse. Schließt der Hook die Pipe (abgebrochen, Zeitablauf), zieht rice
   die Anfrage zurück. Ein Rückzug ist nie eine Erlaubnis.
 - Die Island nimmt in den ersten 500 ms einer neuen Anfrage keine Klicks an (`--agent-arm-delay`).
-- Der Deinstaller entfernt die Hooks (`rice.exe --disconnect-agents`).
+- Der Deinstaller entfernt die Hooks und Plugin-Dateien (`rice.exe --disconnect-agents`).
 
 ### Automationen (`rice.exe --action`)
 

@@ -566,13 +566,21 @@ export const de = {
     agents: {
       intro: 'Fragt ein Coding-Agent um Erlaubnis, erscheint die Frage in der Island. Du entscheidest dort – oder wie gewohnt im Terminal.',
       title: 'Agents',
-      claudeHint: 'Trägt einen Hook in die Einstellungen von Claude Code ein (settings.json). Die bisherige Datei wird vorher als settings.json.rice-backup gesichert.',
-      notFound: 'Nicht gefunden – Claude Code wurde auf diesem Rechner noch nicht benutzt.',
-      later: 'OpenCode und Pi folgen in einer späteren Version.',
+      hints: {
+        claude: 'Trägt einen Hook in die Einstellungen von Claude Code ein (settings.json). Die bisherige Datei wird vorher als settings.json.rice-backup gesichert.',
+        opencode: 'Legt das Plugin rice.js in den Plugin-Ordner von OpenCode. OpenCode fragt nur bei Regeln mit „ask“ (opencode.jsonc → permissions); gilt ab dem nächsten Start von OpenCode.',
+        pi: 'Legt die Erweiterung rice.ts in den Ordner extensions von Pi. Pi fragt sonst nie – damit fragt es vor Befehlen und Dateiänderungen, in der Island und im Terminal. Läuft rice nicht, arbeitet Pi wie gewohnt.',
+      },
+      notFound: (agent: string) => `Nicht gefunden – ${agent} wurde auf diesem Rechner noch nicht benutzt.`,
       safety: 'Sicherheit',
       safetyRules: 'rice erlaubt nie etwas von selbst. Läuft rice nicht, antwortest du nicht oder geht etwas schief, fragt der Agent wie gewohnt im Terminal. Neue Fragen nehmen in der ersten halben Sekunde keinen Klick an, damit du nicht versehentlich zustimmst.',
-      errorInvalid: 'Die settings.json von Claude Code ist kein gültiges JSON. rice ändert sie erst, wenn sie repariert ist.',
-      errorGeneric: 'Die Einstellungen von Claude Code konnten nicht geändert werden.',
+      errorInvalid: {
+        claude: 'Die settings.json von Claude Code ist kein gültiges JSON. rice ändert sie erst, wenn sie repariert ist.',
+        opencode: 'Im Plugin-Ordner von OpenCode liegt schon eine rice.js, die nicht von rice stammt. rice lässt sie unangetastet.',
+        pi: 'Im Ordner extensions von Pi liegt schon eine rice.ts, die nicht von rice stammt. rice lässt sie unangetastet.',
+      },
+      errorLoad: 'Die Coding-Agents konnten nicht gelesen werden.',
+      errorGeneric: (agent: string) => `Die Einstellungen von ${agent} konnten nicht geändert werden.`,
     },
     language: {
       label: 'Sprache der Oberfläche',
