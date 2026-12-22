@@ -5,15 +5,15 @@
  */
 import type {
   AgentIntegration, AgentRequest, AppNotification, Appearance, ArgsOf, AudioState, AutostartState, BackendError, BluetoothState, BreakOverlay, CalendarAccount,
-  CalendarEvent, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
+  CalendarEvent, ClipEntry, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
   NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, RiceAction, StoredSettings,
-  SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
+  Screenshot, SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
 } from '../contract';
 import { Emitter, type InvokeArgs, type Transport } from '../transport';
-import { applyPatch } from '../settings';
+import { applyPatch, resolveSettings } from '../settings';
 import { WALLPAPERS } from './art';
 import {
-  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, DEVICES, eventsOfDay, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
+  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, CLIP_POOL, CLIPBOARD, DEVICES, eventsOfDay, type MockClip, SCREENSHOTS, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
   PROCESSES, SYSTEM_FONTS, TRACKS, dayStart,
 } from './data';
 
@@ -112,6 +112,11 @@ export class MockBackend implements Transport {
   ];
   private agentPool = 0;
   private launcherApps = LAUNCHER_APPS.map((app) => ({ ...app }));
+  private clips: Array<MockClip & { id: string; time: string }> = CLIPBOARD.map(({ minutesAgo, ...clip }, i) => ({
+    ...clip, id: `c${i}`, time: new Date(Date.now() - minutesAgo * 60000).toISOString(),
+  }));
+  private clipPool = 0;
+  private shots = SCREENSHOTS.map(({ minutesAgo, ...shot }) => ({ ...shot, time: new Date(Date.now() - minutesAgo * 60000).toISOString() }));
   private statusPool = 0;
   /** The page stands in for the screen: pointer moves are the cursor. */
   private cursorListener: ((e: PointerEvent) => void) | null = null;
@@ -207,9 +212,15 @@ export class MockBackend implements Transport {
 
     config_get: () => this.settings,
     config_set: ({ patch }) => {
+      const recording = this.recording();
       this.settings = applyPatch(this.settings, patch);
       save(KEYS.settings, this.settings);
       this.emit('config://changed', this.settings);
+      // Like the backend: switching the history off forgets it.
+      if (recording && !this.recording()) {
+        this.clips = [];
+        this.emit('clipboard://changed', []);
+      }
       return this.settings;
     },
 
@@ -252,6 +263,48 @@ export class MockBackend implements Transport {
       const app = this.launcherApps.find((a) => a.id === id) ?? fail('not_found', `no app ${id}`);
       app.launches += 1;
       console.info(`[mock] launch ${app.name}`);
+    },
+    clipboard_list: () => this.clipEntries(),
+    clipboard_preview: async ({ id }) => {
+      await sleep(60);
+      return this.clip(id).preview ?? null;
+    },
+    clipboard_copy: ({ id }) => {
+      const clip = this.clip(id);
+      this.clips = [{ ...clip, time: new Date().toISOString() }, ...this.clips.filter((c) => c.id !== id)];
+      this.emit('clipboard://changed', this.clipEntries());
+    },
+    clipboard_remove: ({ id }) => {
+      this.clips = this.clips.filter((c) => c.id !== id);
+      this.emit('clipboard://changed', this.clipEntries());
+    },
+    clipboard_clear: () => {
+      this.clips = [];
+      this.emit('clipboard://changed', []);
+    },
+    clipboard_drag: ({ id }) => {
+      const clip = this.clip(id);
+      if (clip.kind === 'text' || clip.files.length > 1) {
+        fail('not_supported', 'only pictures and single files can be dragged');
+      }
+      console.info(`[mock] drag ${clip.files[0] ?? 'picture'} out of rice`);
+    },
+    screenshots_list: () => this.shotList(),
+    screenshots_preview: async ({ id }) => {
+      await sleep(80);
+      return this.shot(id).preview;
+    },
+    screenshots_copy: ({ id }) => {
+      console.info(`[mock] copy ${this.shot(id).id}`);
+    },
+    screenshots_open: ({ id }) => {
+      this.onShellOpen.emit(this.shot(id).id);
+    },
+    screenshots_open_folder: () => {
+      this.onShellOpen.emit('Screenshots');
+    },
+    screenshots_drag: ({ id }) => {
+      console.info(`[mock] drag ${this.shot(id).id} out of rice`);
     },
     island_occlusion: () => this.occlusion,
     island_track_cursor: ({ enabled }) => {
@@ -617,6 +670,25 @@ export class MockBackend implements Transport {
       this.emit('system://presence', { away: this.away, since: new Date().toISOString() });
     },
     /** Another program triggers an action, like `rice.exe --action pomodoro.start`. */
+    /** Something is copied (text, picture, file in turn). */
+    copy: (): void => {
+      if (!this.recording()) {
+        return;
+      }
+      const template = CLIP_POOL[this.clipPool % CLIP_POOL.length]!;
+      this.clipPool += 1;
+      this.clips = [{ ...template, id: `c${Date.now()}`, time: new Date().toISOString() }, ...this.clips];
+      this.emit('clipboard://changed', this.clipEntries());
+    },
+    /** Win+PrtScn: a screenshot lands in the folder. */
+    screenshot: (): void => {
+      const now = new Date();
+      const stamp = now.toISOString().replace(/[-:]/g, '').replace('T', ' ').slice(0, 15);
+      const shot = { id: `Screenshot ${stamp}.png`, time: now.toISOString(), preview: WALLPAPERS[this.shots.length % WALLPAPERS.length]?.url ?? null };
+      this.shots = [shot, ...this.shots.filter((s) => s.id !== shot.id)];
+      this.emit('screenshots://changed', this.shotList());
+      this.emit('screenshots://added', { id: shot.id, time: shot.time });
+    },
     /** The launcher hotkey was pressed. */
     launcherHotkey: (): void => {
       this.emit('island://launcher', null);
@@ -653,6 +725,26 @@ export class MockBackend implements Transport {
   };
 
   // ── Internals ───────────────────────────────────────────────────────────
+
+  private recording(): boolean {
+    return resolveSettings(this.settings).clipboard.history;
+  }
+
+  private clipEntries(): ClipEntry[] {
+    return this.recording() ? this.clips.map(({ preview: _preview, ...entry }) => entry) : [];
+  }
+
+  private clip(id: string): MockClip & { id: string; time: string } {
+    return this.clips.find((c) => c.id === id) ?? fail('not_found', `no clipboard entry ${id}`);
+  }
+
+  private shotList(): Screenshot[] {
+    return this.shots.map(({ id, time }) => ({ id, time }));
+  }
+
+  private shot(id: string): { id: string; time: string; preview: string | null } {
+    return this.shots.find((s) => s.id === id) ?? fail('not_found', `no screenshot ${id}`);
+  }
 
   private demoAccount(): CalendarAccount {
     return {

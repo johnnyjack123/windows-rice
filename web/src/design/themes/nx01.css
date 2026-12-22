@@ -481,7 +481,7 @@
   }
 
   /* ── Readouts: outlined boxes with a coloured key edge, a ruled slider ──── */
-  :scope :is(.notif, .timer-card, .alarm-row, .meter) {
+  :scope :is(.notif, .clip__main, .timer-card, .alarm-row, .meter) {
     box-shadow: inset 0 0 0 1px var(--_line-dim), inset 4px 0 0 var(--_row, var(--_blue));
   }
   :scope .timer-card {

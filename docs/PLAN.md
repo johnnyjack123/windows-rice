@@ -298,6 +298,8 @@ Die Animationen im Lab funktionieren nur dann genauso im echten Desktop, wenn da
 | Nicht stören (Windows) | – | ❌ | Keine öffentliche API → eigener Modus, der Island-Banner unterdrückt; Windows-Banner pro App in den Einstellungen abschaltbar |
 | CPU, RAM, Netz, Datenträger | `sysinfo` | ✅ | |
 | GPU-Last, VRAM | PDH-Zähler „GPU Engine“, DXGI `QueryVideoMemoryInfo` | ✅ | |
+| Zwischenablage-Verlauf | `AddClipboardFormatListener`, Formate `CF_HDROP`/`CF_UNICODETEXT`/`PNG`/`CF_DIB` | ✅ | Passwort-Manager markieren ihre Inhalte (`ExcludeClipboardContentFromMonitorProcessing`) – rice lässt sie aus. Windows' eigener Verlauf (Win+V) hat keine API |
+| Screenshots herausziehen | Known Folder `FOLDERID_Screenshots`, `SHDoDragDrop` mit dem Datenobjekt der Shell | ✅ | Drag & Drop startet im Backend, solange die Maustaste gedrückt ist |
 | Temperaturen | – | ❌/⚠️ | Nur mit Treiber/Fremdtool (LibreHardwareMonitor) → optionales Plugin |
 | Prozess beenden | `TerminateProcess` | ✅/⚠️ | Erhöhte Prozesse nur mit Adminrechten → UI zeigt das an |
 | Kalender | CalDAV (eigener Client oder [`libdav`](https://docs.rs/crate/libdav/0.8.0)) | ✅ | Nextcloud, iCloud (App-Passwort), Radicale, Baïkal ✅ · Google ⚠️ (OAuth) · Microsoft 365 ❌ (kein CalDAV → später Graph-Provider). `libdav` steht unter EUPL-1.2 |
@@ -360,7 +362,7 @@ Größen: S ≈ wenige Abende, M ≈ ein bis zwei Wochenenden, L ≈ mehrere Woc
 | **1a+ Erweiterungen** | Liquid Glass per WebGL (Brechung, Farbsaum, flüssige Vereinigung), zwei Pillen mit eigener Hover-Vorschau und Abspalt-Choreografie, Pomodoro mit Pausen-Vollbild, Rechtsklick auf Kacheln → Windows-Einstellungen, Windows-Banner-Einstellung | ✅ erledigt (15.10.) |
 | **1b Rust-Backend** | Nach [`BACKEND.md`](BACKEND.md) §6, Schritte 1–7 (Fenster & Klick-durch → Medien/Audio → System → Netz/Bluetooth → CalDAV → Mitteilungen → Installer) | ⏳ nächster Schritt (separater Agent) |
 | **2 Politur** | Feinschliff nach echtem Desktop-Test, Performance-Pass, Playwright-Screenshots der Galerie als visuelle Regression | offen |
-| **3+ Weitere Module** | App-Starter als Island-Modus (umgesetzt, v0.2); Taskleiste, Desktop-Widgets … als weitere Seiten derselben App | teils |
+| **3+ Weitere Module** | App-Starter als Island-Modus (umgesetzt, v0.2), Zwischenablage-Verlauf und Screenshots (umgesetzt); Taskleiste, Desktop-Widgets … als weitere Seiten derselben App | teils |
 
 ## 8. Qualitätssicherung
 
@@ -406,6 +408,7 @@ Größen: S ≈ wenige Abende, M ≈ ein bis zwei Wochenenden, L ≈ mehrere Woc
 | 20.12. | Coding-Agent-Brücke Stufe 2: OpenCode (2.x) und Pi über je eine kleine Plugin-Datei, die `rice.exe --agent-hook` startet; Verbinden/Trennen in den Einstellungen. Pi fragt damit erstmals vor Befehlen und Dateiänderungen (Island und Terminal parallel) |
 | 20.12. | App-Starter als Modus der Island statt als eigenes Fenster: kein weiteres WebView (kein zusätzlicher Speicher), gleiche Federn und Materialien. Apps aus `shell:AppsFolder`, starten nur aus der gelieferten Liste, eigenes Tastenkürzel (Alt+Leertaste) |
 | 20.12. | Version 0.2: Jeder CI-Build hat seine eigene Version (Patch = Laufnummer, z. B. `0.2.47`, Release `v0.2.47`), jedes Release ist damit ein Patch-Update. Der Installer entfernt im selben UAC-Schritt die Zertifikate älterer CI-Builds, nie das der eigenen lokalen Builds |
+| 22.12. | Zwischenablage-Verlauf als Bereich des Kontrollzentrums, nur im Arbeitsspeicher (50 Einträge, Passwort-Manager ausgelassen, abschaltbar); dazu die neuesten Screenshots. Bilder und Dateien verlassen rice per nativem Drag & Drop aus dem Backend; ein frischer Screenshot erscheint kurz in der Island |
 | 14.10. | Theme-Editor mit Standardwerten pro Theme: Hintergrund, Text, Akzent, Schriften, Textgröße, Island-/Panel-/Kachel-Rundung, Dichte, Tempo, Federung, Easing, Weichzeichnen, flüssiges Abspalten, Icon-Stil/-Stärke |
 | 14.10. | Alle UI-Texte über Kataloge, Deutsch und Englisch von Anfang an |
 | 14.10. | Island versteckt sich, wenn ein Fenster die Island-Zone überlappt; Maus oben mittig an die Kante → kommt zurück; kurzlebige Ereignisse blenden kurz ein |

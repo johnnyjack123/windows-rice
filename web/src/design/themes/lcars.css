@@ -396,7 +396,7 @@
   }
 
   /* ── Lists: every entry hangs off a coloured cap ────────────────────────── */
-  :scope :is(.notif, .timer-card, .alarm-row, .meter, .media, .settings-card) {
+  :scope :is(.notif, .clip__main, .timer-card, .alarm-row, .meter, .media, .settings-card) {
     border-left: var(--_row-cap) solid var(--_row, var(--_lilac));
     border-radius: var(--_row-cap) 0 0 var(--_row-cap);
     background: transparent;

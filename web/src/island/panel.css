@@ -475,6 +475,141 @@
   opacity: 1;
 }
 
+/* ── Clipboard history and screenshots ───────────────────────────────────── */
+.clip-mode {
+  padding: var(--space-2) var(--space-1) var(--space-1);
+}
+.clip-list {
+  display: grid;
+  gap: var(--space-1-5);
+  padding-bottom: var(--space-2);
+}
+.clip,
+.shot {
+  position: relative;
+}
+.clip.is-new {
+  animation: notif-in var(--dur-spring-content) var(--ease-spring-content);
+}
+.clip__main {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2-5) var(--space-8) var(--space-2-5) var(--space-3);
+  border-radius: var(--radius-row);
+  background: var(--color-surface-container-high);
+  box-shadow: var(--elevation-tile);
+  text-align: start;
+}
+/* Pictures and files leave rice by dragging; a tap copies. */
+.clip__main.is-draggable,
+.shot__main {
+  cursor: grab;
+}
+.clip__icon {
+  display: grid;
+  place-items: center;
+  width: var(--app-icon-size);
+  height: var(--app-icon-size);
+  border-radius: max(var(--radius-min), calc(var(--radius-row) - var(--space-2)));
+  background: var(--color-surface-container-highest);
+  color: var(--color-text-muted);
+}
+.clip__icon .ic {
+  font-size: var(--icon-size-sm);
+}
+.clip__body {
+  display: grid;
+  gap: var(--space-half);
+  min-width: 0;
+}
+.clip__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font: var(--type-body);
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.clip__meta,
+.shot__meta {
+  overflow: hidden;
+  font: var(--type-caption);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+:is(.clip__meta, .shot__meta).is-copied {
+  color: var(--color-positive);
+}
+:is(.clip__meta, .shot__meta).is-error {
+  color: var(--color-negative);
+}
+.clip__remove,
+.shot__open {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  width: calc(var(--control-height) - var(--space-1));
+  height: calc(var(--control-height) - var(--space-1));
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-standard);
+}
+.clip__remove .ic,
+.shot__open .ic {
+  font-size: var(--icon-size-sm);
+}
+:is(.clip, .shot):is(:hover, :focus-within, .is-hover) :is(.clip__remove, .shot__open) {
+  opacity: 1;
+}
+.clip-thumb {
+  display: block;
+  width: var(--clip-thumb-size);
+  height: var(--clip-thumb-size);
+}
+.clip-thumb__img {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: max(var(--radius-min), calc(var(--radius-row) - var(--space-2)));
+  background: var(--color-surface-container-highest);
+  color: var(--color-text-subtle);
+}
+.clip-thumb--shot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: var(--shot-aspect);
+}
+.shot-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+.shot__main {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-1);
+  border-radius: var(--radius-row);
+  text-align: start;
+}
+.shot__meta {
+  padding: 0 var(--space-1);
+}
+.shot__open {
+  top: var(--space-2);
+  right: var(--space-2);
+  background: var(--color-surface-container-high);
+  box-shadow: var(--elevation-tile);
+}
+
 /* ── Calendar ───────────────────────────────────────────────────────────── */
 .week {
   display: grid;

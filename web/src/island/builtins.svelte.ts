@@ -23,6 +23,7 @@ import PomodoroPhaseView from './views/PomodoroPhaseView.svelte';
 import PomodoroPreview from './views/PomodoroPreview.svelte';
 import PomodoroView from './views/PomodoroView.svelte';
 import RingingView from './views/RingingView.svelte';
+import ScreenshotView from './views/ScreenshotView.svelte';
 import StopwatchBubble from './views/StopwatchBubble.svelte';
 import StopwatchPreview from './views/StopwatchPreview.svelte';
 import StopwatchView from './views/StopwatchView.svelte';
@@ -97,6 +98,10 @@ export function registerBuiltinActivities(registry: ActivityRegistry, ctx: Pick<
     id: 'heldNotifications', priority: PRIORITY.heldNotifications, view: HeldNotificationsView, compact: false, transient: true, section: 'notifications',
     label: () => m().island.held(ctx.ui.inbox.batch.length),
   });
+  registry.define({
+    id: 'screenshot', priority: PRIORITY.screenshot, view: ScreenshotView, compact: false, transient: true, section: 'clipboard',
+    label: () => m().island.screenshot,
+  });
   registry.define({ id: 'charging', priority: PRIORITY.charging, view: ChargingView, compact: true, transient: true, label: () => m().island.charging });
   registry.define({
     id: 'event', priority: PRIORITY.event, view: EventView, bubble: EventBubble, compact: true, transient: true, section: 'calendar',
@@ -159,6 +164,16 @@ export function connectSources(ctx: IslandContext): () => void {
     }
     ui.agentStatus = status;
     registry.show('agentStatus', { ttl: 4200, bump: true });
+  }));
+
+  offs.push(backend.clipboard.screenshotTaken.on((shot) => {
+    if (controller.expanded || !backend.settings.value.clipboard.screenshotPreview) {
+      return;
+    }
+    ui.screenshot = shot;
+    // A tap on the banner opens the control centre right at the screenshots.
+    ui.clipboardTab = 'screenshots';
+    registry.show('screenshot', { ttl: 6000, bump: true });
   }));
 
   offs.push(backend.power.plugged.on(() => registry.show('charging', { ttl: 3200 })));

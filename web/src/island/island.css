@@ -367,6 +367,28 @@
   color: var(--color-on-island-muted);
 }
 
+/* ── A fresh screenshot, ready to drag out ─────────────────────────────── */
+.view--screenshot {
+  --view-radius: var(--radius-live);
+  width: var(--live-width);
+  padding: var(--space-3) var(--space-4) var(--space-3) var(--space-3);
+}
+.shot-view {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.shot-view__img {
+  display: block;
+  width: var(--shot-preview-width);
+  aspect-ratio: var(--shot-aspect);
+  object-fit: cover;
+  border-radius: max(var(--radius-min), calc(var(--radius-live) - var(--space-3)));
+  background: color-mix(in srgb, var(--color-on-island) 14%, transparent);
+  cursor: grab;
+}
+
 /* ── App launcher ─────────────────────────────────────────────────────────
    The island itself grows into a search field with results: island
    material and island text, not the control centre's surface. Rows are

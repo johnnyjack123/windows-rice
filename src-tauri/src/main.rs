@@ -15,6 +15,7 @@ mod blocking;
 mod bluetooth;
 mod breaks;
 mod calendar;
+mod clipboard;
 mod commands;
 mod config;
 mod display;
@@ -104,9 +105,12 @@ fn main() {
         })
         .build(tauri::generate_context!());
     match app {
-        Ok(app) => app.run(|_, event| {
+        Ok(app) => app.run(|app, event| {
             if let RunEvent::Exit = event {
                 banners::shutdown();
+                if app.try_state::<AppState>().is_some() {
+                    clipboard::shutdown(app);
+                }
             }
         }),
         Err(error) => {
@@ -148,6 +152,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         agents: agents::Agents::default(),
         actions: actions::Actions::default(),
         launcher: launcher::Launcher::default(),
+        clipboard: clipboard::Clipboard::default(),
         calendar: calendars,
         owner,
         watchers: Mutex::new(Vec::new()),
@@ -165,6 +170,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     notifications::start(app);
     agents::start(app);
     actions::start(app);
+    clipboard::start(app);
     power::check_updates(app);
     autostart::repair();
     log::info!("rice {} started; config in {}", app.package_info().version, app.state::<AppState>().paths.config_dir.display());

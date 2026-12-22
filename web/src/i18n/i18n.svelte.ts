@@ -144,6 +144,16 @@ export const fmt = {
   },
 
   /**
+   * @param width - Width in px.
+   * @param height - Height in px.
+   * @returns Picture size without digit grouping, e.g. "1920 × 1080".
+   */
+  pixels(width: number, height: number): string {
+    const n = (v: number): string => v.toLocaleString(i18n.tag, { useGrouping: false, maximumFractionDigits: 0 });
+    return `${n(width)} × ${n(height)}`;
+  },
+
+  /**
    * @param bytes - Size in bytes.
    * @returns "1,2 GB", "420 MB".
    */

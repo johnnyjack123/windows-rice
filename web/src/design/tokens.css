@@ -166,6 +166,9 @@
   --osd-width: 264px;
   --art-size: 56px;
   --app-icon-size: 36px;
+  --clip-thumb-size: 56px;                     /* picture previews in the clipboard history */
+  --shot-aspect: 16 / 10;                      /* screenshot previews (crop of any screen shape) */
+  --shot-preview-width: 112px;                 /* a fresh screenshot in the island */
   --mascot-width: 84px;                        /* coding-agent mascot asking (canvas 3 : 2) */
   --mascot-width-compact: 39px;                /* … in the compact island */
   --check-size: 20px;

@@ -24,7 +24,7 @@ export const DEFAULT_SETTINGS: Settings = {
     launcherHotkey: 'Alt+Space',
   },
   panel: {
-    sections: ['notifications', 'calendar', 'tasks', 'timers', 'system'],
+    sections: ['notifications', 'calendar', 'tasks', 'timers', 'clipboard', 'system'],
     hiddenSections: [],
     tilesLarge: ['wifi', 'bluetooth', 'dnd', 'night'],
     tilesSmall: ['airplane', 'saver', 'mic', 'hotspot'],
@@ -36,6 +36,10 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   calendar: {
     reminderLead: 10,
+  },
+  clipboard: {
+    history: true,
+    screenshotPreview: true,
   },
   timers: {
     sound: 'chime',
@@ -100,7 +104,13 @@ export function applyPatch<T>(base: T, patch: DeepPatch<T> | undefined | null): 
  * @returns Complete, type-safe settings.
  */
 export function resolveSettings(stored: StoredSettings | null | undefined): Settings {
-  return sanitize(DEFAULT_SETTINGS, applyPatch(DEFAULT_SETTINGS, stored ?? {}), '') as Settings;
+  const settings = sanitize(DEFAULT_SETTINGS, applyPatch(DEFAULT_SETTINGS, stored ?? {}), '') as Settings;
+  // A stored order predates sections added later: they join at the end.
+  const added = DEFAULT_SETTINGS.panel.sections.filter((id) => !settings.panel.sections.includes(id));
+  if (added.length > 0) {
+    settings.panel = { ...settings.panel, sections: [...settings.panel.sections, ...added] };
+  }
+  return settings;
 }
 
 /** Settings whose valid values have more than one type. */

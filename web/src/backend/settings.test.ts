@@ -28,6 +28,13 @@ describe('settings', () => {
     expect(resolveSettings({ island: { monitor: 1 } }).island.monitor).toBe(1);
   });
 
+  it('adds sections that are newer than a stored order at the end', () => {
+    const order = ['system', 'timers', 'tasks', 'calendar', 'notifications'];
+    const s = resolveSettings({ panel: { sections: order, hiddenSections: ['clipboard'] } });
+    expect(s.panel.sections).toEqual([...order, 'clipboard']);
+    expect(s.panel.hiddenSections).toEqual(['clipboard']);
+  });
+
   it('keeps free-form theme overrides', () => {
     const s = resolveSettings({ theme: { overrides: { paper: { bounce: 0.2 } } } });
     expect(s.theme.overrides.paper).toEqual({ bounce: 0.2 });

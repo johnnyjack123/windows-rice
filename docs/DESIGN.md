@@ -324,6 +324,7 @@ Bedeutung nie nur über Farbe.
 | `timer:expanded`, `stopwatch:expanded`, `pomodoro:expanded` | 304 × Inhalt | Schnellaktionen: Ring + Restzeit, darunter +1 Min/Pause/Abbrechen bzw. Runde/Pause bzw. Pause/Überspringen/Beenden |
 | `pomodoroPhase` | 304 × Inhalt | Ankündigung eines automatischen Phasenwechsels („Zeit für eine Pause · 5 Min“) |
 | `charging` | ≥ 264 × 34 | „Wird geladen“, Prozent, Akku |
+| `screenshot` | 392 × Inhalt | Vorschau des gerade aufgenommenen Screenshots (16 : 10), „Screenshot gespeichert“, „Herausziehen zum Ablegen“. Ziehen irgendwo auf dem Banner nimmt die Datei mit (Explorer, Chat, Mail) |
 | `agent` | 392 × Inhalt | Voxel-Maskottchen (WebGL, schaut dem Mauszeiger nach), Agent · Projekt (+n weitere), die Beschreibung des Agents (sonst was er tun will, 2 Zeilen), darunter klein der echte Befehl/Pfad in Mono (2 Zeilen), „Im Terminal“/„Ablehnen“/„Erlauben“; nach der Entscheidung reagiert das Maskottchen (Sprung mit Drehung bzw. Kopfschütteln) |
 | `agentStatus` | Inhalt × 34 | Kleines Maskottchen, „Claude Code ist fertig“ bzw. „wartet auf dich“, Projekt |
 | `alarm` / `timerDone` / `pomodoroDone` | 392 × Inhalt | Wackelnde Glocke, Uhrzeit bzw. Name, Schlummern/+1 Min und Ausschalten/Stopp; beim Pomodoro „Pause starten“/„Fokus starten“ und Beenden |
@@ -343,6 +344,7 @@ Bedeutung nie nur über Farbe.
 | Mitteilungen aus dem Fokus | 98 | 8 s | Mitteilungen |
 | Pomodoro-Phasenwechsel | 95 | 5,2 s | Timer |
 | OSD | 90 | 1,7 s nach letzter Änderung | – |
+| Screenshot aufgenommen (abschaltbar) | 85 | 6 s | Zwischenablage, Tab Screenshots |
 | Laden | 80 | 3,2 s | – |
 | Termin | 60 | bis 1 min nach Beginn (max. 15 min) | Kalender |
 | Musik | 57 | solange sie läuft, 12 s nach Pause | – |
@@ -361,7 +363,7 @@ verloren, wenn mehrere gleichzeitig fällig werden.
 |---|---|
 | Ein Fenster überlappt die Island-Zone | gleitet nach oben aus dem Bild (abschaltbar) |
 | Maus oben mittig gegen die Kante drücken | kommt zurück, bis die Maus den Bereich verlässt |
-| Kurzlebiges Ereignis (Mitteilung, OSD, Laden, Termin) | blendet für seine Dauer ein (abschaltbar) |
+| Kurzlebiges Ereignis (Mitteilung, OSD, Laden, Termin, Screenshot) | blendet für seine Dauer ein (abschaltbar) |
 | Vollbild-App | versteckt, nur Wecker und abgelaufene Timer kommen durch |
 | Kontrollzentrum oder App-Starter offen | immer sichtbar |
 
@@ -387,11 +389,17 @@ Energie sparen, Abmelden, Neu starten, Herunterfahren).
 Links: große und kleine Kacheln (konfigurierbar), Lautstärke, Helligkeit, Medienkarte. Kacheln mit Details haben zwei
 Zonen: **Icon schaltet, Text öffnet** die Detailseite. Was dort zu frickelig wird, öffnet die Windows-Einstellungen.
 **Rechtsklick** (oder Kontextmenü-Taste) auf eine Kachel öffnet die passende Seite der Windows-Einstellungen.
-Rechts: Bereiche **Mitteilungen · Kalender · Aufgaben · Timer · System** (Reihenfolge und Sichtbarkeit konfigurierbar).
+Rechts: Bereiche **Mitteilungen · Kalender · Aufgaben · Timer · Zwischenablage · System** (Reihenfolge und Sichtbarkeit
+konfigurierbar; Bereiche, die neuer sind als eine gespeicherte Reihenfolge, kommen hinten dazu).
 Der Timer-Bereich hat vier Tabs: **Timer · Stoppuhr · Wecker · Pomodoro**. Der Pomodoro zeigt ein großes Zifferblatt
 mit Sessionpunkten; seine Einstellungen (Längen, lange Pause nach n Sessions, Autostart, Pause als Mitteilung oder
 Vollbild) liegen auf einer zweiten Fläche hinter dem Regler-Icon und zusätzlich im Einstellungsfenster.
 Der aktive Tab wächst und zeigt seine Beschriftung.
+Die Zwischenablage hat zwei Tabs: **Verlauf** (Karten wie Mitteilungen: Text bis drei Zeilen, Bildvorschau mit Größe
+oder Dateinamen; antippen kopiert und schiebt nach oben, statt der Zeit steht kurz „Kopiert“; ✕ beim Hover entfernt)
+und **Screenshots** (Raster aus zwei Spalten, 16 : 10, Zeit darunter; antippen kopiert, ↗ beim Hover öffnet). Bilder,
+Screenshots und einzelne Dateien lassen sich herausziehen (Zeiger „grab“, ab 6 px Weg startet das Drag & Drop von
+Windows).
 
 ### 14.6 App-Starter
 

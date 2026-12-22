@@ -2,8 +2,8 @@
  * Seed data of the simulated backend. Content (titles, names) is data, not
  * UI text, and therefore not translated.
  */
-import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, LauncherApp, ProcessInfo, Task, WifiNetwork } from '../contract';
-import { appIcon, COVERS } from './art';
+import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ClipEntry, LauncherApp, ProcessInfo, Task, WifiNetwork } from '../contract';
+import { appIcon, COVERS, WALLPAPERS } from './art';
 
 /** A simulated track. */
 export interface MockTrack {
@@ -197,6 +197,39 @@ export const LAUNCHER_APPS: Array<LauncherApp & { icon: string | null }> = [
   { id: 'Valve.Steam', name: 'Steam', launches: 0, icon: appIcon('#1b2838', 'game') },
   { id: 'Microsoft.Office.WINWORD.EXE.15', name: 'Word', launches: 0, icon: appIcon('#185abd', 'mail') },
   { id: 'Microsoft.Windows.ControlPanel', name: 'Systemsteuerung', launches: 0, icon: null },
+];
+
+/** A clipboard entry of the simulated backend; pictures carry their preview. */
+export type MockClip = Omit<ClipEntry, 'id' | 'time'> & { preview?: string };
+
+const text = (value: string): MockClip => ({ kind: 'text', text: value, width: null, height: null, files: [] });
+const files = (...names: string[]): MockClip => ({ kind: 'files', text: null, width: null, height: null, files: names });
+const picture = (width: number, height: number, preview: string | undefined): MockClip => ({ kind: 'image', text: null, width, height, files: [], preview });
+
+/** Clipboard history at start, newest first, with minutes since copying. */
+export const CLIPBOARD: Array<MockClip & { minutesAgo: number }> = [
+  { ...text('pnpm tauri build -- --target aarch64-pc-windows-msvc'), minutesAgo: 1 },
+  { ...picture(1280, 800, WALLPAPERS[1]?.url), minutesAgo: 6 },
+  { ...text('Treffen wir uns um 15 Uhr im Café am Markt?\nIch bringe die Entwürfe für die Island mit – und den Akku für die Kamera.'), minutesAgo: 14 },
+  { ...files('Angebot_Dezember.pdf'), minutesAgo: 32 },
+  { ...text('https://github.com/tauri-apps/tauri/releases'), minutesAgo: 47 },
+  { ...files('Urlaub-01.jpg', 'Urlaub-02.jpg', 'Urlaub-03.jpg'), minutesAgo: 75 },
+];
+
+/** What the lab's "copy" adds, in turn. */
+export const CLIP_POOL: MockClip[] = [
+  text('Glas, Feder, Kurve: die drei Regler des Themes.'),
+  picture(300, 300, COVERS.glasshouse),
+  text('rice.exe --action pomodoro.start'),
+  files('Screenshot Fehlerbild.png'),
+];
+
+/** Screenshots folder at start, newest first. */
+export const SCREENSHOTS: Array<{ id: string; minutesAgo: number; preview: string | null }> = [
+  { id: 'Screenshot 2026-12-22 141203.png', minutesAgo: 3, preview: WALLPAPERS[0]?.url ?? null },
+  { id: 'Screenshot 2026-12-22 113045.png', minutesAgo: 160, preview: WALLPAPERS[2]?.url ?? null },
+  { id: 'Screenshot 2026-12-21 194512.png', minutesAgo: 1100, preview: WALLPAPERS[3]?.url ?? null },
+  { id: 'Screenshot 2026-12-20 090211.png', minutesAgo: 3000, preview: null },
 ];
 
 /** Simulated processes (memory in bytes). */

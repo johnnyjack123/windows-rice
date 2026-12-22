@@ -1,6 +1,7 @@
 //! Reacting to settings and theme changes, wherever they come from
 //! (`config_set`, an editor, a file copied into the themes folder).
 
+use crate::clipboard;
 use crate::hotkey;
 use crate::island;
 use crate::notifications;
@@ -32,6 +33,9 @@ pub fn on_config_changed(app: &AppHandle, stored: &Value) {
     }
     if previous.hide_windows_banners != next.hide_windows_banners {
         notifications::on_setting_changed(app);
+    }
+    if previous.clipboard_history && !next.clipboard_history {
+        clipboard::forget(app);
     }
 }
 

@@ -20,6 +20,7 @@ export const PRIORITY = {
   heldNotifications: 98,
   pomodoroPhase: 95,
   osd: 90,
+  screenshot: 85,
   charging: 80,
   event: 60,
   music: 57,

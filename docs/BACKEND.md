@@ -393,6 +393,39 @@ Aktionen und Exit-Codes: `docs/AUTOMATION.md`.
   andere Protokollversionen ab (`rejected`).
 - Aktionen steuern nur rice selbst; sie starten keine Programme (auch `launcher.toggle` öffnet nur den App-Starter).
 
+### Zwischenablage und Screenshots
+
+Verlauf dessen, was kopiert wurde, und die neuesten Bilder aus dem Screenshots-Ordner – zum erneuten Kopieren und zum
+Herausziehen in andere Programme (Explorer, Chat, Mail). Code: `crates/rice-core/src/clipboard.rs` (Verlauf, Regeln),
+`crates/rice-win/src/clipboard.rs` (Win32), `src-tauri/src/clipboard.rs`.
+
+| Command / Event | Verhalten |
+|---|---|
+| `clipboard_list` | Verlauf, neuester zuerst, höchstens 50 Einträge. Ist `settings.clipboard.history` aus, leer. |
+| `clipboard_preview { id }` | Kleines Vorschaubild eines kopierten Bildes (≤ 256 px, aus dem Windows-Miniaturcache, JPEG oder bei Transparenz PNG); `null` für Text und Dateien. Gecacht je Eintrag. |
+| `clipboard_copy { id }` | Legt den Eintrag wieder in die Zwischenablage (Text als `CF_UNICODETEXT`, Bild als `PNG` + `CF_DIB`, Dateien als `CF_HDROP` + `Preferred DropEffect` = Kopieren) und schiebt ihn nach oben. → `clipboard://changed`. |
+| `clipboard_remove { id }`, `clipboard_clear` | Einträge (und gespeicherte Bilder) löschen. → `clipboard://changed`. |
+| `clipboard_drag { id }` | Startet ein natives Drag & Drop (`SHDoDragDrop` mit dem Datenobjekt der Shell, inkl. Vorschau) auf dem UI-Thread; das Frontend ruft es auf, solange die Maustaste gedrückt ist. Nur Bilder und einzelne Dateien, sonst `not_supported`. |
+| `screenshots_list` | Die 30 neuesten Bilder (`png`, `jpg`, `jpeg`, `gif`, `bmp`, `webp`) im Ordner `FOLDERID_Screenshots`, frisch gelesen. Die Liste ist die Whitelist der folgenden Commands. |
+| `screenshots_preview { id }` | Wie `clipboard_preview`; gecacht nach Name und Änderungszeit. |
+| `screenshots_copy { id }` | Bild in die Zwischenablage (`PNG` + `CF_DIB`; JPEG wird umgewandelt). |
+| `screenshots_open { id }`, `screenshots_open_folder` | Bild in der Standard-App bzw. Ordner im Explorer öffnen; den Ordner legt erst Windows an (`not_found` bis dahin). |
+| `screenshots_drag { id }` | Wie `clipboard_drag`, für die Datei. |
+| → `clipboard://changed` | Die ganze Liste nach jeder Änderung. |
+| → `screenshots://changed` | Die ganze Liste, wenn sich der Ordner ändert (entprellt, 400 ms). |
+| → `screenshots://added` | Das neueste Bild, wenn es neu und höchstens 20 s alt ist (nicht beim Verschieben alter Bilder in den Ordner). |
+
+- **Mitlesen:** eigener Thread mit Message-only-Fenster und `AddClipboardFormatListener`; `WM_CLIPBOARDUPDATE` wird
+  120 ms gesammelt, weil Apps ihre Formate nacheinander ablegen. Reihenfolge: Dateien > Text > `PNG` > `CF_DIB`
+  (Bitmap → PNG über das `image`-Crate). Leere Texte und Texte über 1 MB bleiben draußen.
+- **Datenschutz:** Nur im Arbeitsspeicher; kopierte Bilder liegen als PNG in `%LOCALAPPDATA%\rice\clipboard` (damit
+  sie sich herausziehen lassen) und werden beim Start, beim Löschen und beim Beenden entfernt. Inhalte mit
+  `ExcludeClipboardContentFromMonitorProcessing`, `Clipboard Viewer Ignore` oder `CanIncludeInClipboardHistory` = 0
+  (Passwort-Manager) werden nie gelesen. Ausschalten der Einstellung leert den Verlauf sofort.
+- **Eigene Schreibvorgänge** gehören dem Listener-Fenster und werden am Besitzer erkannt und übersprungen.
+- **Pfade:** Screenshots-Commands nehmen nur Dateinamen aus der letzten Liste an (keine Pfadteile); Ziehen geht nur
+  für Dateien, die rice selbst gespeichert hat oder die als einzelne Datei kopiert wurden.
+
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
 | Command / Event | Verhalten |

@@ -941,6 +941,43 @@ pub struct LauncherApp {
     pub launches: u32,
 }
 
+/// What a clipboard entry holds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClipKind {
+    Text,
+    Image,
+    Files,
+}
+
+/// One entry of the clipboard history, newest first in `clipboard_list`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClipEntry {
+    /// Only valid for this run of rice.
+    pub id: String,
+    pub kind: ClipKind,
+    /// When it was copied (last time, if copied again).
+    pub time: String,
+    /// The text (its beginning, see `rice_core::clipboard::PREVIEW_CHARS`); null for images and files.
+    pub text: Option<String>,
+    /// Image size in px; null otherwise.
+    pub width: Option<u32>,
+    pub height: Option<u32>,
+    /// File names (without folder) of copied files; empty otherwise.
+    pub files: Vec<String>,
+}
+
+/// A picture in the Screenshots folder.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Screenshot {
+    /// The file name; the only thing the `screenshots_*` commands accept.
+    pub id: String,
+    /// When the file was last written.
+    pub time: String,
+}
+
 /// `window_open_settings`.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct OpenSettingsArgs {
@@ -988,6 +1025,9 @@ pub mod events {
     pub const CALENDAR_ACCOUNTS: &str = "calendar://accounts";
     pub const CALENDAR_CHANGED: &str = "calendar://changed";
     pub const TASKS_CHANGED: &str = "tasks://changed";
+    pub const CLIPBOARD_CHANGED: &str = "clipboard://changed";
+    pub const SCREENSHOTS_CHANGED: &str = "screenshots://changed";
+    pub const SCREENSHOTS_ADDED: &str = "screenshots://added";
 }
 
 #[cfg(test)]

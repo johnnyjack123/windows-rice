@@ -3,10 +3,12 @@
   import { i18n } from '$i18n/i18n.svelte';
   import Icon from '$ui/Icon.svelte';
   import Switch from '$ui/Switch.svelte';
+  import Setting from '../Setting.svelte';
 
   const backend = useBackend();
   const p = $derived(i18n.m.settings.panel);
   const panel = $derived(backend.settings.value.panel);
+  const clipboard = $derived(backend.settings.value.clipboard);
 
   const ALL_TILES = ['wifi', 'bluetooth', 'dnd', 'night', 'airplane', 'saver', 'mic', 'hotspot'] as const;
   const sectionLabel = (id: string): string => (i18n.m.sections as Record<string, string>)[id] ?? id;
@@ -93,4 +95,14 @@
 
   {@render tileList('tilesLarge', p.tilesLarge, p.tilesHint)}
   {@render tileList('tilesSmall', p.tilesSmall)}
+
+  <section class="settings-card">
+    <div class="settings-card__title">{p.clipboard}</div>
+    <Setting label={p.clipboardHistory} hint={p.clipboardHistoryHint}>
+      <Switch checked={clipboard.history} label={p.clipboardHistory} onchange={(v) => void backend.settings.patch({ clipboard: { history: v } })} />
+    </Setting>
+    <Setting label={p.screenshotPreview} hint={p.screenshotPreviewHint}>
+      <Switch checked={clipboard.screenshotPreview} label={p.screenshotPreview} onchange={(v) => void backend.settings.patch({ clipboard: { screenshotPreview: v } })} />
+    </Setting>
+  </section>
 </div>
