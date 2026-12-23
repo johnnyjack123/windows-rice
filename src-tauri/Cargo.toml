@@ -25,7 +25,7 @@ tokio.workspace = true
 url.workspace = true
 rusqlite = "0.40.2"
 windows-core.workspace = true
-tauri = { version = "2.12.4", features = [] }
+tauri = { version = "2.12.4", features = ["tray-icon"] }
 tauri-plugin-global-shortcut = "2.4.1"
 tauri-plugin-log = "2.10.1"
 tauri-plugin-single-instance = "2.5.4"

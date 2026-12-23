@@ -877,6 +877,15 @@ pub struct EnabledArgs {
     pub enabled: bool,
 }
 
+/// `app_tray_labels`: the texts of the tray menu in the island's language.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TrayLabels {
+    pub control_center: String,
+    pub settings: String,
+    pub quit: String,
+}
+
 /// `power_action`.
 #[derive(Debug, Clone, Copy, Deserialize)]
 pub struct PowerActionArgs {

@@ -7,6 +7,7 @@ import { IslandUiState, PanelState, type IslandContext } from './context.svelte'
 import { IslandController } from './controller.svelte';
 import { PomodoroStore } from './pomodoro.svelte';
 import { listenForActions } from './actions';
+import { syncTrayLabels } from './tray.svelte';
 import { TimersStore } from './timers.svelte';
 import { IslandWindowState } from './window.svelte';
 
@@ -53,5 +54,6 @@ export function createIslandContext(backend: Backend, engine: ThemeEngine): { ct
   const ctx: IslandContext = { backend, engine, registry, controller, timers, pomodoro, ui, panel };
   registerBuiltinActivities(registry, ctx);
   listenForActions(backend.transport, { pomodoro, timers, media: backend.media, controller });
+  syncTrayLabels(backend.transport);
   return { ctx, windowState: new IslandWindowState() };
 }

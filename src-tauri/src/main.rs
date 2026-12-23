@@ -31,6 +31,7 @@ mod settings_window;
 mod state;
 mod sysmon;
 mod system;
+mod tray;
 mod webview;
 
 use rice_core::settings::BackendSettings;
@@ -171,6 +172,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     agents::start(app);
     actions::start(app);
     clipboard::start(app);
+    tray::start(app);
     power::check_updates(app);
     autostart::repair();
     log::info!("rice {} started; config in {}", app.package_info().version, app.state::<AppState>().paths.config_dir.display());

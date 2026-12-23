@@ -52,6 +52,13 @@ export interface AppInfo {
   configDir: string;
 }
 
+/** Texts of the tray menu, in the island's language. */
+export interface TrayLabels {
+  controlCenter: string;
+  settings: string;
+  quit: string;
+}
+
 /** Starting with Windows. */
 export interface AutostartState {
   enabled: boolean;
@@ -598,6 +605,8 @@ export interface Commands {
   app_autostart_set: { args: { enabled: boolean }; result: AutostartState };
   /** Quits rice: windows close, Windows' notification banners come back. */
   app_quit: { args: void; result: void };
+  /** Sets the texts of the tray icon's menu; the island sends them at start and on language changes. */
+  app_tray_labels: { args: TrayLabels; result: void };
 
   config_get: { args: void; result: StoredSettings };
   config_set: { args: { patch: SettingsPatch }; result: StoredSettings };

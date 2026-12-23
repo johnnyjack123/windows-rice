@@ -53,6 +53,13 @@ export const de = {
     percent: (value: number) => `${Math.round(value)} %`,
   },
 
+  /** The menu of the icon in the notification area. */
+  tray: {
+    controlCenter: 'Kontrollzentrum',
+    settings: 'Einstellungen',
+    quit: 'rice beenden',
+  },
+
   island: {
     label: 'Dynamic Island',
     controlCenter: 'Kontrollzentrum',

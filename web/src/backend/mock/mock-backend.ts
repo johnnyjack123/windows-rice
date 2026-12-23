@@ -209,6 +209,9 @@ export class MockBackend implements Transport {
       // A browser tab cannot quit the app; only log the request.
       console.info('[mock] app_quit');
     },
+    app_tray_labels: () => {
+      // A browser has no tray icon.
+    },
 
     config_get: () => this.settings,
     config_set: ({ patch }) => {

@@ -6,9 +6,10 @@ use crate::breaks;
 use crate::config::{emit_themes, on_config_changed};
 use crate::settings_window;
 use crate::state::AppState;
+use crate::tray;
 use rice_core::contract::{
     AppInfo, AutostartState, BreakOverlay, ConfigSetArgs, EnabledArgs, OpenSettingsArgs, ShellOpenArgs, ThemeIdArgs,
-    ThemeSaveArgs, UserTheme,
+    ThemeSaveArgs, TrayLabels, UserTheme,
 };
 use rice_core::shell::{ShellTarget, classify, display_path, path_allowed};
 use rice_core::{BackendError, BackendResult};
@@ -70,6 +71,11 @@ pub async fn theme_delete_user(app: AppHandle, state: State<'_, AppState>, args:
     state.themes.delete(&args.id)?;
     emit_themes(&app);
     Ok(())
+}
+
+#[tauri::command]
+pub async fn app_tray_labels(app: AppHandle, args: TrayLabels) -> BackendResult<()> {
+    tray::set_labels(&app, &args)
 }
 
 #[tauri::command]
