@@ -22,7 +22,7 @@ use windows::Win32::System::Threading::{
 };
 use crate::com::ComGuard;
 use windows::Win32::Foundation::SIZE;
-use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SHDefExtractIconW, SIIGBF_ICONONLY};
+use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SHDefExtractIconW, SIIGBF, SIIGBF_ICONONLY, SIIGBF_THUMBNAILONLY};
 use windows::Win32::UI::WindowsAndMessaging::{DestroyIcon, GetIconInfo, HICON, ICONINFO};
 use windows::core::{HSTRING, PWSTR};
 
@@ -191,12 +191,31 @@ pub fn app_icon_rgba(aumid: &str, size: u32) -> Option<(u32, u32, Vec<u8>)> {
     if aumid.is_empty() {
         return None;
     }
+    shell_image(&format!(r"shell:AppsFolder\{aumid}"), size, SIIGBF_ICONONLY)
+}
+
+/// A picture file's thumbnail as RGBA, fitted into `size` × `size` px, from
+/// Windows' thumbnail cache (made once if Explorer has not yet). `None` for
+/// files without a thumbnail.
+pub fn thumbnail_rgba(path: &std::path::Path, size: u32) -> Option<(u32, u32, Vec<u8>)> {
+    let name = path.to_str()?;
+    let (width, height, mut pixels) = shell_image(name, size, SIIGBF_THUMBNAILONLY)?;
+    // Opaque pictures may come without an alpha channel.
+    let (rgba, _) = pixels.as_chunks_mut::<4>();
+    if rgba.iter().all(|p| p[3] == 0) {
+        rgba.iter_mut().for_each(|p| p[3] = 255);
+    }
+    Some((width, height, pixels))
+}
+
+/// The shell's image of an item (icon or thumbnail) as RGBA.
+fn shell_image(parsing_name: &str, size: u32, flags: SIIGBF) -> Option<(u32, u32, Vec<u8>)> {
     let _com = ComGuard::sta();
     let side = i32::try_from(size).ok()?;
     // SAFETY: NUL-terminated parsing name; the bitmap is deleted below.
     unsafe {
-        let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(format!(r"shell:AppsFolder\{aumid}")), None).ok()?;
-        let bitmap = item.GetImage(SIZE { cx: side, cy: side }, SIIGBF_ICONONLY).ok()?;
+        let item: IShellItemImageFactory = SHCreateItemFromParsingName(&HSTRING::from(parsing_name), None).ok()?;
+        let bitmap = item.GetImage(SIZE { cx: side, cy: side }, flags).ok()?;
         let dc = CreateCompatibleDC(None);
         let result = (|| {
             let (width, height) = bitmap_size(bitmap)?;
@@ -313,6 +332,19 @@ mod tests {
         let (width, height, pixels) = icon_rgba(&explorer, 48).expect("explorer icon");
         assert_eq!(pixels.len(), (width * height * 4) as usize);
         assert!(pixels.as_chunks::<4>().0.iter().any(|p| p[3] > 0), "icon is not fully transparent");
+    }
+
+    #[test]
+    fn makes_picture_thumbnails() {
+        // Windows 11's default wallpaper; skip quietly on trimmed installations.
+        let picture = PathBuf::from(std::env::var_os("WINDIR").expect("WINDIR")).join(r"Web\Wallpaper\Windows\img0.jpg");
+        if !picture.is_file() {
+            return;
+        }
+        let (width, height, pixels) = thumbnail_rgba(&picture, 128).expect("thumbnail");
+        assert!(width <= 128 && height <= 128 && width.max(height) > 32);
+        assert_eq!(pixels.len(), (width * height * 4) as usize);
+        assert!(pixels.as_chunks::<4>().0.iter().all(|p| p[3] == 255), "opaque photo stays opaque");
     }
 
     #[test]

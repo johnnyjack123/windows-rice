@@ -11,6 +11,7 @@ pub mod audio;
 pub mod autostart;
 pub mod banners;
 pub mod bluetooth;
+pub mod clipboard;
 pub mod brightness;
 pub mod com;
 pub mod console;

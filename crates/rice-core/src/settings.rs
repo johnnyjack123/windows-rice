@@ -25,6 +25,8 @@ pub struct BackendSettings {
     /// "auto", "de" or "en".
     pub locale: String,
     pub hide_windows_banners: bool,
+    /// Record what is copied (clipboard history).
+    pub clipboard_history: bool,
 }
 
 impl Default for BackendSettings {
@@ -36,6 +38,7 @@ impl Default for BackendSettings {
             launcher_hotkey: "Alt+Space".to_owned(),
             locale: "auto".to_owned(),
             hide_windows_banners: true,
+            clipboard_history: true,
         }
     }
 }
@@ -71,7 +74,8 @@ impl BackendSettings {
         let hide_windows_banners = stored["notifications"]["hideWindowsBanners"]
             .as_bool()
             .unwrap_or(defaults.hide_windows_banners);
-        Self { monitor, offset_top, hotkey, launcher_hotkey, locale, hide_windows_banners }
+        let clipboard_history = stored["clipboard"]["history"].as_bool().unwrap_or(defaults.clipboard_history);
+        Self { monitor, offset_top, hotkey, launcher_hotkey, locale, hide_windows_banners, clipboard_history }
     }
 }
 
@@ -92,7 +96,9 @@ mod tests {
             "locale": "en",
             "island": { "monitor": 1, "offsetTop": 24, "hotkey": "Ctrl+Alt+I", "launcherHotkey": " " },
             "notifications": { "hideWindowsBanners": false },
+            "clipboard": { "history": false },
         }));
+        assert!(!s.clipboard_history);
         assert_eq!(s.monitor, MonitorSelection::Index(1));
         assert_eq!(s.offset_top, 24.0);
         assert_eq!(s.hotkey, "Ctrl+Alt+I");

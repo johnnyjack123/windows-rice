@@ -3,6 +3,7 @@ import { MockBackend } from './mock/mock-backend';
 import { createTauriTransport, isTauri } from './tauri';
 import type { Transport } from './transport';
 import { AgentsStore } from './stores/agents.svelte';
+import { ClipboardStore } from './stores/clipboard.svelte';
 import { SettingsStore, SystemInfoStore, UserThemesStore } from './stores/core.svelte';
 import { AudioStore, BluetoothStore, DisplayStore, MediaStore, NetworkStore, PowerStore } from './stores/devices.svelte';
 import { CalendarStore, NotificationsStore, SystemStore, TasksStore } from './stores/data.svelte';
@@ -10,7 +11,7 @@ import { CalendarStore, NotificationsStore, SystemStore, TasksStore } from './st
 /** Stores a window can initialise. */
 export type StoreKey =
   | 'settings' | 'system' | 'themes' | 'media' | 'audio' | 'display' | 'power'
-  | 'network' | 'bluetooth' | 'notifications' | 'calendar' | 'tasks' | 'agents';
+  | 'network' | 'bluetooth' | 'notifications' | 'calendar' | 'tasks' | 'agents' | 'clipboard';
 
 /** Everything a window needs from the backend, as reactive stores. */
 export class Backend {
@@ -28,6 +29,7 @@ export class Backend {
   readonly tasks: TasksStore;
   readonly monitor: SystemStore;
   readonly agents: AgentsStore;
+  readonly clipboard: ClipboardStore;
 
   /** @param transport - Tauri or simulated transport. */
   constructor(readonly transport: Transport) {
@@ -45,6 +47,7 @@ export class Backend {
     this.tasks = new TasksStore(transport);
     this.monitor = new SystemStore(transport);
     this.agents = new AgentsStore(transport);
+    this.clipboard = new ClipboardStore(transport);
   }
 
   /** The simulated backend, when running in a browser (lab hooks). */
@@ -73,6 +76,7 @@ export class Backend {
       calendar: () => this.calendar.init(),
       tasks: () => this.tasks.init(),
       agents: () => this.agents.init(),
+      clipboard: () => this.clipboard.init(),
     };
     const results = await Promise.allSettled(keys.map((k) => run[k]()));
     results.forEach((r, i) => {

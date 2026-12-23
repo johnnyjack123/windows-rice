@@ -1,6 +1,6 @@
 <script lang="ts">
   import { provideBackend, type Backend } from '$backend/index';
-  import { COVERS } from '$backend/mock/art';
+  import { COVERS, WALLPAPERS } from '$backend/mock/art';
   import { provideEngine, type ThemeEngine } from '$design/engine.svelte';
   import { fmt, i18n } from '$i18n/i18n.svelte';
   import AppIcon from '$ui/AppIcon.svelte';
@@ -372,8 +372,73 @@
         </div>
       </div>
 
+      <div class="g-section">
+        <h3>{g.clipboard}</h3>
+        <div class="g-stack">
+          <div class="g-island g-island--live">
+            <div class="view view--screenshot">
+              <div class="shot-view">
+                <img class="shot-view__img" src={WALLPAPERS[1]?.url} alt="" draggable="false" />
+                <div class="truncate">
+                  <div class="nv-title truncate">{m.island.screenshot}</div>
+                  <div class="nv-body truncate">{m.island.screenshotHint}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="clip-list">
+            <li class="clip">
+              <button class="clip__main has-state">
+                <span class="clip__icon"><Icon name="content_paste" /></span>
+                <span class="clip__body"><span class="clip__text">Treffen wir uns um 15 Uhr im Café am Markt?{'\n'}Ich bringe die Entwürfe für die Island mit – und den Akku für die Kamera, den Ständer und das Licht.</span><span class="clip__meta">{m.format.ago(14)}</span></span>
+              </button>
+              <button class="icon-btn has-state clip__remove" aria-label={m.clipboard.remove}><Icon name="close" /></button>
+            </li>
+            <li class="clip is-hover">
+              <button class="clip__main has-state is-draggable is-hover">
+                <span class="clip-thumb"><img class="clip-thumb__img" src={COVERS.glasshouse} alt="" draggable="false" /></span>
+                <span class="clip__body"><span class="clip__text">{m.clipboard.imageSize(fmt.pixels(1280, 800))}</span><span class="clip__meta is-copied">{m.clipboard.copied}</span></span>
+              </button>
+              <button class="icon-btn has-state clip__remove" aria-label={m.clipboard.remove}><Icon name="close" /></button>
+            </li>
+            <li class="clip">
+              <button class="clip__main has-state is-draggable">
+                <span class="clip-thumb"><span class="clip-thumb__img is-loading"></span></span>
+                <span class="clip__body"><span class="clip__text">{m.clipboard.imageSize(fmt.pixels(3840, 2160))}</span><span class="clip__meta is-error">{m.clipboard.failed}</span></span>
+              </button>
+            </li>
+            <li class="clip">
+              <button class="clip__main has-state">
+                <span class="clip__icon"><Icon name="description" /></span>
+                <span class="clip__body"><span class="clip__text">{fmt.list(['Urlaub-01.jpg', 'Urlaub-02.jpg', 'Urlaub-03.jpg'])}</span><span class="clip__meta">{m.clipboard.files(3)} · {m.format.ago(75)}</span></span>
+              </button>
+            </li>
+          </ul>
+          <ul class="shot-grid">
+            <li class="shot is-hover">
+              <button class="shot__main has-state is-draggable is-hover">
+                <span class="clip-thumb clip-thumb--shot"><img class="clip-thumb__img" src={WALLPAPERS[0]?.url} alt="" draggable="false" /></span>
+                <span class="shot__meta">{m.format.ago(3)}</span>
+              </button>
+              <button class="icon-btn has-state shot__open" aria-label={m.clipboard.shots.open}><Icon name="open_in_new" /></button>
+            </li>
+            <li class="shot">
+              <button class="shot__main has-state is-draggable">
+                <span class="clip-thumb clip-thumb--shot"><span class="clip-thumb__img is-missing"><Icon name="screenshot_monitor" /></span></span>
+                <span class="shot__meta is-copied">{m.clipboard.copied}</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+
       <div class="g-section g-card">
         <Empty icon="done_all" title={m.notifications.emptyTitle} body={m.notifications.emptyBody} />
+      </div>
+      <div class="g-section g-card">
+        <Empty icon="content_paste_off" title={m.clipboard.offTitle} body={m.clipboard.offBody}>
+          <button class="btn btn--tonal has-state">{m.clipboard.turnOn}</button>
+        </Empty>
       </div>
     </section>
   {/each}

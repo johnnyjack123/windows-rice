@@ -85,7 +85,7 @@ describe('island', () => {
     expect(c.controller.hidden).toBe(false);
 
     // Every section and drill-in page
-    for (const section of ['notifications', 'calendar', 'tasks', 'timers', 'system']) {
+    for (const section of ['notifications', 'calendar', 'tasks', 'timers', 'clipboard', 'system']) {
       c.panel.section = section;
       await settle();
     }
@@ -142,6 +142,35 @@ describe('island', () => {
     await settle();
     expect(c.registry.has('alarm')).toBe(true);
     c.timers.snooze();
+    c.controller.collapse();
+    await settle();
+
+    // Clipboard: a fresh screenshot shows in the island; a tap there opens its tab, copying moves an entry up.
+    mock.debug.screenshot();
+    await settle();
+    expect(c.registry.has('screenshot')).toBe(true);
+    expect(document.querySelector('.shot-view')).not.toBeNull();
+    c.controller.expand('clipboard');
+    await settle(300);
+    expect(c.ui.clipboardTab).toBe('screenshots');
+    expect(document.querySelectorAll('.shot').length).toBeGreaterThan(0);
+    document.querySelector<HTMLButtonElement>('.shot__main')?.click();
+    await settle();
+    [...document.querySelectorAll<HTMLButtonElement>('.clip-mode .seg__btn')][0]?.click();
+    mock.debug.copy();
+    await settle(120);
+    const second = backend.clipboard.entries[1]!;
+    document.querySelectorAll<HTMLButtonElement>('.clip__main')[1]?.click();
+    await settle(120);
+    expect(backend.clipboard.entries[0]?.id).toBe(second.id);
+    expect(document.querySelector('.clip__meta.is-copied')).not.toBeNull();
+    document.querySelector<HTMLButtonElement>('.clip__remove')?.click();
+    await settle();
+    await backend.settings.patch({ clipboard: { history: false } });
+    await settle(300);
+    expect(backend.clipboard.entries).toEqual([]);
+    expect(document.querySelector('.clip-mode ~ .empty')).not.toBeNull();
+    await backend.settings.patch({ clipboard: { history: true } });
     c.controller.collapse();
     await settle();
 

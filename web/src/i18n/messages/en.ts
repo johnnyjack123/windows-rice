@@ -51,6 +51,13 @@ export const en: Messages = {
     percent: (value: number) => `${Math.round(value)}%`,
   },
 
+  /** The menu of the icon in the notification area. */
+  tray: {
+    controlCenter: 'Control centre',
+    settings: 'Settings',
+    quit: 'Quit rice',
+  },
+
   island: {
     label: 'Dynamic Island',
     controlCenter: 'Control centre',
@@ -65,6 +72,8 @@ export const en: Messages = {
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
     heldMeta: 'During focus',
     held: (n: number) => (n === 1 ? '1 new notification' : `${n} new notifications`),
+    screenshot: 'Screenshot saved',
+    screenshotHint: 'Drag it out to drop it',
   },
 
   launcher: {
@@ -230,7 +239,35 @@ export const en: Messages = {
     calendar: 'Calendar',
     tasks: 'Tasks',
     timers: 'Timers',
+    clipboard: 'Clipboard',
     system: 'System',
+  },
+
+  clipboard: {
+    modes: { history: 'History', screenshots: 'Screenshots' },
+    count: (n: number) => (n === 1 ? '1 item' : `${n} items`),
+    clearAll: 'Clear all',
+    remove: 'Remove from history',
+    copy: (what: string) => `Copy ${what}`,
+    copied: 'Copied',
+    failed: 'Not copied',
+    image: 'Image',
+    imageSize: (size: string) => `Image · ${size}`,
+    files: (n: number) => (n === 1 ? '1 file' : `${n} files`),
+    drag: 'Drag out to drop, tap to copy',
+    emptyTitle: 'Nothing copied yet',
+    emptyBody: 'What you copy shows up here. Password managers are left out.',
+    offTitle: 'History is off',
+    offBody: 'rice does not remember what you copy.',
+    turnOn: 'Turn on',
+    shots: {
+      title: 'Latest',
+      openFolder: 'Open folder',
+      open: 'Open',
+      label: (when: string) => `Screenshot ${when}`,
+      emptyTitle: 'No screenshots',
+      emptyBody: 'Win + Print Screen and the Snipping Tool save them here.',
+    },
   },
 
   notifications: {
@@ -524,6 +561,11 @@ export const en: Messages = {
       remove: (label: string) => `Remove ${label}`,
       addTile: 'Add tile …',
       tilesHint: 'Tip: right-click a tile to open the matching page of the Windows settings.',
+      clipboard: 'Clipboard',
+      clipboardHistory: 'Record history',
+      clipboardHistoryHint: 'Kept in memory only – gone when rice quits. Password managers are left out.',
+      screenshotPreview: 'Show new screenshots in the island',
+      screenshotPreviewHint: 'Right after Win + Print Screen, to drag them out directly.',
     },
     calendar: {
       account: 'Nextcloud account',
@@ -645,11 +687,13 @@ export const en: Messages = {
     agentRequest: 'Agent asks for permission',
     agentStatus: 'Agent done / waiting',
     launcher: 'App launcher (shortcut)',
+    copy: 'Copy something',
+    screenshot: 'Take a screenshot',
     hideLab: 'Hide lab',
     collapse: 'Collapse lab',
     tempoToast: (t: string) => `Speed ${t}×`,
     opens: (target: string) => `Opens ${target}`,
-    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J O · Space · S speed · R · H',
+    shortcuts: 'Shortcuts: 1–5 theme · D scheme · N V B M . E T C L F W A P K J O X I · Space · S speed · R · H',
   },
 
   gallery: {
@@ -672,5 +716,6 @@ export const en: Messages = {
     empty: 'Empty state',
     fields: 'Form',
     pomodoro: 'Pomodoro',
+    clipboard: 'Clipboard',
   },
 };

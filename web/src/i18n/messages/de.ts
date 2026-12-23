@@ -53,6 +53,13 @@ export const de = {
     percent: (value: number) => `${Math.round(value)} %`,
   },
 
+  /** The menu of the icon in the notification area. */
+  tray: {
+    controlCenter: 'Kontrollzentrum',
+    settings: 'Einstellungen',
+    quit: 'rice beenden',
+  },
+
   island: {
     label: 'Dynamic Island',
     controlCenter: 'Kontrollzentrum',
@@ -67,6 +74,8 @@ export const de = {
     pomodoro: (phase: string) => `Pomodoro · ${phase}`,
     heldMeta: 'Während des Fokus',
     held: (n: number) => (n === 1 ? '1 neue Mitteilung' : `${n} neue Mitteilungen`),
+    screenshot: 'Screenshot gespeichert',
+    screenshotHint: 'Herausziehen zum Ablegen',
   },
 
   launcher: {
@@ -232,7 +241,35 @@ export const de = {
     calendar: 'Kalender',
     tasks: 'Aufgaben',
     timers: 'Timer',
+    clipboard: 'Zwischenablage',
     system: 'System',
+  },
+
+  clipboard: {
+    modes: { history: 'Verlauf', screenshots: 'Screenshots' },
+    count: (n: number) => (n === 1 ? '1 Eintrag' : `${n} Einträge`),
+    clearAll: 'Alle löschen',
+    remove: 'Aus dem Verlauf entfernen',
+    copy: (what: string) => `${what} kopieren`,
+    copied: 'Kopiert',
+    failed: 'Nicht kopiert',
+    image: 'Bild',
+    imageSize: (size: string) => `Bild · ${size}`,
+    files: (n: number) => (n === 1 ? '1 Datei' : `${n} Dateien`),
+    drag: 'Herausziehen zum Ablegen, antippen zum Kopieren',
+    emptyTitle: 'Noch nichts kopiert',
+    emptyBody: 'Was du kopierst, erscheint hier. Inhalte aus Passwort-Managern bleiben draußen.',
+    offTitle: 'Verlauf ist aus',
+    offBody: 'rice merkt sich nicht, was du kopierst.',
+    turnOn: 'Einschalten',
+    shots: {
+      title: 'Neueste',
+      openFolder: 'Ordner öffnen',
+      open: 'Öffnen',
+      label: (when: string) => `Screenshot ${when}`,
+      emptyTitle: 'Keine Screenshots',
+      emptyBody: 'Win + Druck und das Snipping-Tool speichern sie hier.',
+    },
   },
 
   notifications: {
@@ -526,6 +563,11 @@ export const de = {
       remove: (label: string) => `${label} entfernen`,
       addTile: 'Kachel hinzufügen …',
       tilesHint: 'Tipp: Ein Rechtsklick auf eine Kachel öffnet die passende Seite der Windows-Einstellungen.',
+      clipboard: 'Zwischenablage',
+      clipboardHistory: 'Verlauf aufzeichnen',
+      clipboardHistoryHint: 'Nur im Arbeitsspeicher – beim Beenden von rice ist er weg. Passwort-Manager werden ausgelassen.',
+      screenshotPreview: 'Neue Screenshots in der Island zeigen',
+      screenshotPreviewHint: 'Kurz nach Win + Druck, zum direkten Herausziehen.',
     },
     calendar: {
       account: 'Nextcloud-Konto',
@@ -647,11 +689,13 @@ export const de = {
     agentRequest: 'Agent fragt um Erlaubnis',
     agentStatus: 'Agent fertig / wartet',
     launcher: 'App-Starter (Tastenkürzel)',
+    copy: 'Etwas kopieren',
+    screenshot: 'Screenshot aufnehmen',
     hideLab: 'Lab ausblenden',
     collapse: 'Lab einklappen',
     tempoToast: (t: string) => `Tempo ${t}×`,
     opens: (target: string) => `Öffnet ${target}`,
-    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J O · Leertaste · S Tempo · R · H',
+    shortcuts: 'Tastenkürzel: 1–5 Theme · D Schema · N V B M . E T C L F W A P K J O X I · Leertaste · S Tempo · R · H',
   },
 
   gallery: {
@@ -674,6 +718,7 @@ export const de = {
     empty: 'Leerzustand',
     fields: 'Formular',
     pomodoro: 'Pomodoro',
+    clipboard: 'Zwischenablage',
   },
 };
 

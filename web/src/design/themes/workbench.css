@@ -205,7 +205,7 @@
     background: var(--_gadget);
   }
   /* White surfaces (island, requesters, title bars) use the blue and black pens. */
-  :scope :is(.island__clip > .view:not(.view--panel), .bubble-content, .g-island, .notif, .p-header, .detail-head, .tabs) {
+  :scope :is(.island__clip > .view:not(.view--panel), .bubble-content, .g-island, .notif, .clip__main, .p-header, .detail-head, .tabs) {
     --color-text: var(--color-on-island);
     --color-text-muted: var(--color-on-island-muted);
     --color-accent-text: var(--_black);
@@ -318,7 +318,7 @@
   }
 
   /* ── Lists: requesters for notifications, rules for everything else ─────── */
-  :scope .notif {
+  :scope :is(.notif, .clip__main) {
     background: var(--color-island);
     color: var(--color-on-island);
     box-shadow: 0 0 0 1px var(--_black);

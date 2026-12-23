@@ -52,6 +52,13 @@ export interface AppInfo {
   configDir: string;
 }
 
+/** Texts of the tray menu, in the island's language. */
+export interface TrayLabels {
+  controlCenter: string;
+  settings: string;
+  quit: string;
+}
+
 /** Starting with Windows. */
 export interface AutostartState {
   enabled: boolean;
@@ -169,6 +176,12 @@ export interface Settings {
   calendar: {
     /** Minutes before an event when the island shows it. */
     reminderLead: number;
+  };
+  clipboard: {
+    /** Record what is copied; switching it off forgets the history. */
+    history: boolean;
+    /** Show a fresh screenshot in the island, ready to drag out. */
+    screenshotPreview: boolean;
   };
   timers: {
     sound: 'chime' | 'pulse' | 'digital';
@@ -474,6 +487,33 @@ export interface LauncherApp {
   launches: number;
 }
 
+/** What a clipboard entry holds. */
+export type ClipKind = 'text' | 'image' | 'files';
+
+/** One entry of the clipboard history (kept in memory only, newest first). */
+export interface ClipEntry {
+  /** Only valid while rice runs. */
+  id: string;
+  kind: ClipKind;
+  /** When it was copied (last time, if copied again). */
+  time: string;
+  /** The text's beginning (up to 2000 characters); null for images and files. */
+  text: string | null;
+  /** Picture size in px; null otherwise. */
+  width: number | null;
+  height: number | null;
+  /** File names (without folder) of copied files; empty otherwise. */
+  files: string[];
+}
+
+/** A picture in Windows' Screenshots folder. */
+export interface Screenshot {
+  /** The file name; the `screenshots_*` commands accept only listed ones. */
+  id: string;
+  /** When the file was written. */
+  time: string;
+}
+
 /** What carrying out an action changed; `unchanged` = nothing to do (e.g. `pomodoro.start` while a pomodoro runs). */
 export type ActionOutcome = 'done' | 'unchanged';
 
@@ -565,6 +605,8 @@ export interface Commands {
   app_autostart_set: { args: { enabled: boolean }; result: AutostartState };
   /** Quits rice: windows close, Windows' notification banners come back. */
   app_quit: { args: void; result: void };
+  /** Sets the texts of the tray icon's menu; the island sends them at start and on language changes. */
+  app_tray_labels: { args: TrayLabels; result: void };
 
   config_get: { args: void; result: StoredSettings };
   config_set: { args: { patch: SettingsPatch }; result: StoredSettings };
@@ -592,6 +634,33 @@ export interface Commands {
   launcher_icon: { args: { id: string }; result: string | null };
   /** Starts an app of the last `launcher_apps` and counts the start; `not_found` for any other id. */
   launcher_launch: { args: { id: string }; result: void };
+
+  /** The clipboard history, newest first. Empty while `clipboard.history` is off. */
+  clipboard_list: { args: void; result: ClipEntry[] };
+  /** A copied picture, small, as data URL; null for text and files. */
+  clipboard_preview: { args: { id: string }; result: string | null };
+  /** Puts an entry back on the clipboard; it moves to the top. */
+  clipboard_copy: { args: { id: string }; result: void };
+  clipboard_remove: { args: { id: string }; result: void };
+  clipboard_clear: { args: void; result: void };
+  /**
+   * Starts a native drag of a copied picture or single file; call while the
+   * mouse button is down. `not_supported` for text and several files.
+   */
+  clipboard_drag: { args: { id: string }; result: void };
+
+  /** The newest pictures of the Screenshots folder (up to 30), read afresh. */
+  screenshots_list: { args: void; result: Screenshot[] };
+  /** Preview as data URL; only listed ids, else `not_found`. */
+  screenshots_preview: { args: { id: string }; result: string | null };
+  /** Puts the picture on the clipboard. */
+  screenshots_copy: { args: { id: string }; result: void };
+  /** Opens the picture in its default app. */
+  screenshots_open: { args: { id: string }; result: void };
+  /** Opens the Screenshots folder in Explorer; `not_found` until Windows created it. */
+  screenshots_open_folder: { args: void; result: void };
+  /** Starts a native drag of the file, like `clipboard_drag`. */
+  screenshots_drag: { args: { id: string }; result: void };
 
   window_open_settings: { args: { page?: string }; result: void };
 
@@ -723,6 +792,13 @@ export interface Events {
 
   /** Another program triggered an action (`rice.exe --action`); answer within 3 s with `actions_done`. */
   'actions://run': ActionRun;
+
+  /** Something was copied, or the history changed; the whole list. */
+  'clipboard://changed': ClipEntry[];
+  /** The Screenshots folder changed; the whole list. */
+  'screenshots://changed': Screenshot[];
+  /** A screenshot was just taken (the file is at most 20 s old). */
+  'screenshots://added': Screenshot;
 
   'calendar://accounts': CalendarAccount[];
   /** Events or tasks changed after a sync; the UI refetches its range. */

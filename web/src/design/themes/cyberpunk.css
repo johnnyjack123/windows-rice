@@ -241,7 +241,7 @@
     corner-shape: bevel square;
   }
   /* Controls and rows: one cut, bottom-right. */
-  :scope :is(.tile, .btn, .chip, .tab, .seg, .seg__btn, .field, .select, .stepper, .time-input, .color-input, .row, .notif, .event-row, .timer-card, .alarm-row, .meter, .banner, .day-chip, .qa-btn, .agent-detail, .slider, .slider__track, .slider__fill, .settings-nav__item, .break__hold, .break__media, .art, .media__art, .live-art) {
+  :scope :is(.tile, .btn, .chip, .tab, .seg, .seg__btn, .field, .select, .stepper, .time-input, .color-input, .row, .notif, .clip__main, .event-row, .timer-card, .alarm-row, .meter, .banner, .day-chip, .qa-btn, .agent-detail, .slider, .slider__track, .slider__fill, .settings-nav__item, .break__hold, .break__media, .art, .media__art, .live-art) {
     corner-shape: square square bevel square;
   }
   /* Small round things become octagons and diamonds. */
@@ -319,7 +319,7 @@
     box-shadow: 0 0 16px -4px var(--_glow-accent);
   }
   /* List entries hang off a bright edge, like the journal. */
-  :scope :is(.notif, .timer-card, .alarm-row, .meter) {
+  :scope :is(.notif, .clip__main, .timer-card, .alarm-row, .meter) {
     box-shadow: inset 0 0 0 1px var(--color-border), inset 3px 0 0 var(--_edge, var(--base-fg));
   }
   :scope :is(.timer-card, .alarm-row) {

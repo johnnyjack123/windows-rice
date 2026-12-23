@@ -95,6 +95,8 @@
     { key: 'k', label: () => l.agentRequest, run: () => mock?.debug.agentRequest() },
     { key: 'j', label: () => l.agentStatus, run: () => mock?.debug.agentStatus() },
     { key: 'o', label: () => l.launcher, run: () => mock?.debug.launcherHotkey() },
+    { key: 'x', label: () => l.copy, run: () => mock?.debug.copy() },
+    { key: 'i', label: () => l.screenshot, run: () => mock?.debug.screenshot() },
     {
       key: 'a',
       label: () => l.alarm,

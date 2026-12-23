@@ -8,6 +8,7 @@ import type { Backend } from '$backend/index';
 import { i18n } from '$i18n/i18n.svelte';
 import type { TimersStore } from '../timers.svelte';
 import CalendarSection from './sections/CalendarSection.svelte';
+import ClipboardSection from './sections/ClipboardSection.svelte';
 import NotificationsSection from './sections/NotificationsSection.svelte';
 import SystemSection from './sections/SystemSection.svelte';
 import TasksSection from './sections/TasksSection.svelte';
@@ -37,6 +38,7 @@ export function builtinSections(b: Backend, timers: TimersStore): Record<string,
     { id: 'calendar', label: () => m().calendar, icon: 'calendar_month', component: CalendarSection },
     { id: 'tasks', label: () => m().tasks, icon: 'task_alt', badge: () => b.tasks.list.filter((t) => !t.done && isDueOrOverdue(t.due)).length, component: TasksSection },
     { id: 'timers', label: () => m().timers, icon: 'timer', badge: () => timers.activeCount, component: TimersSection },
+    { id: 'clipboard', label: () => m().clipboard, icon: 'content_paste', component: ClipboardSection },
     { id: 'system', label: () => m().system, icon: 'monitoring', component: SystemSection },
   ];
   return Object.fromEntries(list.map((s) => [s.id, s]));

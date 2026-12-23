@@ -6,6 +6,7 @@
 
 pub mod actions;
 pub mod agents;
+pub mod clipboard;
 pub mod contract;
 pub mod devices;
 pub mod edge;

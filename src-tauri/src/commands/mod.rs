@@ -5,6 +5,7 @@ mod actions;
 mod agents;
 mod app;
 mod calendar;
+mod clipboard;
 mod connectivity;
 mod devices;
 mod island;
@@ -30,6 +31,7 @@ commands![
     app::app_autostart_get,
     app::app_autostart_set,
     app::app_quit,
+    app::app_tray_labels,
     app::config_get,
     app::config_set,
     app::theme_list_user,
@@ -99,6 +101,18 @@ commands![
     calendar::tasks_create,
     calendar::tasks_update,
     calendar::tasks_delete,
+    clipboard::clipboard_list,
+    clipboard::clipboard_preview,
+    clipboard::clipboard_copy,
+    clipboard::clipboard_remove,
+    clipboard::clipboard_clear,
+    clipboard::clipboard_drag,
+    clipboard::screenshots_list,
+    clipboard::screenshots_preview,
+    clipboard::screenshots_copy,
+    clipboard::screenshots_open,
+    clipboard::screenshots_open_folder,
+    clipboard::screenshots_drag,
     system::system_subscribe,
     system::system_unsubscribe,
     system::system_processes,

@@ -1,5 +1,5 @@
 import { getContext, setContext } from 'svelte';
-import type { AgentDecision, AgentRequest, AgentStatus, AppNotification, CalendarEvent } from '$backend/contract';
+import type { AgentDecision, AgentRequest, AgentStatus, AppNotification, CalendarEvent, Screenshot } from '$backend/contract';
 import type { Backend } from '$backend/index';
 import type { ThemeEngine } from '$design/engine.svelte';
 import type { ActivityRegistry } from './activities.svelte';
@@ -19,6 +19,10 @@ export class IslandUiState {
   agentFarewell = $state<{ request: AgentRequest; decision: AgentDecision } | null>(null);
   /** Notifications held back during focus. */
   readonly inbox = new FocusInbox();
+  /** Tab of the clipboard section (the screenshot activity opens "screenshots"). */
+  clipboardTab = $state<'history' | 'screenshots'>('history');
+  /** A screenshot just taken, while the island shows it. */
+  screenshot = $state<Screenshot | null>(null);
 }
 
 /** Panel navigation state. */

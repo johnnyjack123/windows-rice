@@ -1,7 +1,8 @@
 # rice
 
 Ein Windows-Desktop-Rice: eine **Dynamic Island**, die per Klick zum Kontrollzentrum wird (Mitteilungen, Medien,
-Kalender, Aufgaben, Timer, Pomodoro, Systemmonitor, Schnelleinstellungen mit WLAN-/Bluetooth-Untermenüs) und per
+Kalender, Aufgaben, Timer, Pomodoro, Zwischenablage-Verlauf und Screenshots zum Herausziehen, Systemmonitor,
+Schnelleinstellungen mit WLAN-/Bluetooth-Untermenüs) und per
 Alt+Leertaste zum App-Starter. Coding-Agents (Claude Code, OpenCode, Pi) fragen in der Island um Erlaubnis. Später
 kommen Taskleiste und weitere Module dazu. Stack: Tauri 2 + Rust + Svelte 5.
 
@@ -99,6 +100,7 @@ Lab-Tab (wie später zwischen den beiden Fenstern).
 | `C` | Laden | `A` | Wecker klingelt |
 | `P` | Pomodoro starten / nächste Phase | `S` | Zeitlupe (1× → 0,5× → 0,2×) |
 | `K` | Coding-Agent fragt um Erlaubnis | `J` | Coding-Agent fertig / wartet |
+| `X` | Etwas kopieren (Verlauf) | `I` | Screenshot aufnehmen |
 | `R` | Reduzierte Bewegung | `H` | Lab-Leiste ausblenden |
 
 Außerdem: **Mausrad** über der Island ändert die Lautstärke, **Überfahren** der Musik-Island öffnet den Player.
