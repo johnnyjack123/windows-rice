@@ -671,6 +671,10 @@ Vertrag stehen.
   einmalig angelegt in `Cert:\CurrentUser\My` mit **nicht exportierbarem** privatem Schlüssel – nie als Datei, nie im
   Repo. Kostenpflichtige Alternativen (Microsoft Artifact Signing: für Einzelpersonen nur USA/Kanada) sind für ein
   privates Projekt unverhältnismäßig.
+- **Logos der Identität:** Windows sucht die Logos aus dem Manifest (`Assets\*.png`) im *externen Ort*, also neben
+  `rice.exe`, nicht im Paket (am echten System nachgewiesen: ohne die Dateien dort liefert die Shell für
+  `<Familie>!rice` ein leeres Dokumentsymbol, Taskleiste und Mitteilungen zeigen dann eine graue Fläche). Die
+  Release-Konfiguration installiert sie deshalb als Ressourcen nach `<Installationsordner>\Assets\`.
 - **Installer (NSIS, pro Benutzer),** Hooks in `src-tauri/windows/hooks.nsh`:
   - *Vor der Installation:* läuft rice schon (Update), beendet `rice.exe --quit` es geordnet.
   - *Danach:* `identity.ps1 -Install` vertraut dem Zertifikat in `Cert:\LocalMachine\TrustedPeople` und registriert das
