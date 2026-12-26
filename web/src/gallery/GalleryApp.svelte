@@ -365,6 +365,13 @@
         <h3>{g.fields}</h3>
         <div class="g-stack">
           <label class="field"><Icon name="add" /><input placeholder={m.tasks.newIn('Rice')} aria-label={m.tasks.newLabel} /></label>
+          <div class="setting">
+            <div><div class="setting__label">{m.settings.island.launcherHotkey}</div></div>
+            <div class="setting__control">
+              <label class="field is-disabled"><input value="Alt+Space" disabled aria-label={m.settings.island.launcherHotkey} /></label>
+              <Switch checked={false} label={m.settings.island.launcherHotkeyOn} onchange={() => {}} />
+            </div>
+          </div>
           <ColorInput value="#0a84ff" label={m.settings.editor.accent} oninput={() => {}} />
           <Banner tone="warning" icon="location_on" title={m.wifi.permissionTitle} body={m.wifi.permissionHint}>
             <button class="btn btn--tonal has-state">{m.wifi.permissionAction}</button>

@@ -158,8 +158,12 @@ export interface Settings {
     scrollVolume: boolean;
     /** Accelerator string, e.g. "Super+Alt+Space". */
     hotkey: string;
+    /** Whether `hotkey` is registered; off keeps the text for later. */
+    hotkeyEnabled: boolean;
     /** Accelerator that opens the app launcher; "" = none. */
     launcherHotkey: string;
+    /** Whether `launcherHotkey` is registered; off keeps the text for later. */
+    launcherHotkeyEnabled: boolean;
   };
   panel: {
     sections: string[];

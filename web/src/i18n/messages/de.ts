@@ -548,9 +548,11 @@ export const de = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Abstand zum oberen Rand',
       hotkey: 'Tastenkürzel für das Kontrollzentrum',
-      hotkeyHint: 'Gilt sofort. Schreibweise z. B. Super+Alt+Space oder Ctrl+Shift+K.',
+      hotkeyHint: 'Gilt sofort. Schreibweise z. B. Super+Alt+Space oder Ctrl+Shift+K. Ausgeschaltet ist die Kombination wieder frei für andere Programme.',
+      hotkeyOn: 'Tastenkürzel für das Kontrollzentrum an',
       launcherHotkey: 'Tastenkürzel für den App-Starter',
-      launcherHotkeyHint: 'Leer lassen, um es abzuschalten. Solange rice Alt+Space belegt, öffnet die Kombination nicht mehr das Fenstermenü von Windows.',
+      launcherHotkeyHint: 'Solange rice Alt+Space belegt, öffnet die Kombination nicht das Fenstermenü von Windows. Ausgeschaltet ist sie wieder frei für Windows und andere Programme.',
+      launcherHotkeyOn: 'Tastenkürzel für den App-Starter an',
     },
     panel: {
       sections: 'Bereiche',

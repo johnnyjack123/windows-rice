@@ -546,9 +546,11 @@ export const en: Messages = {
       monitorN: (n: number) => `Monitor ${n}`,
       offsetTop: 'Distance from the top edge',
       hotkey: 'Shortcut for the control centre',
-      hotkeyHint: 'Applies at once. Written like Super+Alt+Space or Ctrl+Shift+K.',
+      hotkeyHint: 'Applies at once. Written like Super+Alt+Space or Ctrl+Shift+K. Switched off, the keys are free for other programs again.',
+      hotkeyOn: 'Shortcut for the control centre on',
       launcherHotkey: 'Shortcut for the app launcher',
-      launcherHotkeyHint: 'Leave empty to switch it off. While rice holds Alt+Space, it no longer opens the Windows window menu.',
+      launcherHotkeyHint: 'While rice holds Alt+Space, it does not open the Windows window menu. Switched off, the keys are free for Windows and other programs again.',
+      launcherHotkeyOn: 'Shortcut for the app launcher on',
     },
     panel: {
       sections: 'Sections',

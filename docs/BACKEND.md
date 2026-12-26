@@ -123,8 +123,10 @@ Island-Fensters, auch außerhalb des Fensters), nur bei Bewegung und höchstens 
 das Melden wieder aus.
 
 **Hotkeys.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`;
-`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Bei Änderung einer der
-beiden Einstellungen beide neu registrieren. Ein belegtes Kürzel wird nur geloggt.
+`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Jedes Kürzel lässt sich
+abschalten (`island.hotkeyEnabled`, `island.launcherHotkeyEnabled`, Standard `true`); abgeschaltet wird es nicht
+registriert, der Text bleibt für das Wiedereinschalten erhalten. Bei Änderung einer dieser Einstellungen beide neu
+registrieren. Ein belegtes Kürzel wird nur geloggt.
 
 **Vollbild/Sperrbildschirm:** Bei Sperre (`WTS_SESSION_LOCK`) nichts senden; das Fenster bleibt einfach unsichtbar.
 
@@ -193,7 +195,8 @@ based_on = "paper"        # im JSON: basedOn
 
 Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls der Schlüssel fehlt):
 `island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
-`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `locale = "auto"`,
+`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `island.hotkeyEnabled = true`,
+`island.launcherHotkeyEnabled = true` (`false` → das Kürzel gilt als leer), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System

@@ -61,6 +61,8 @@
   /* State layers: opacity of currentColor over interactive surfaces. */
   --state-hover-opacity: 0.06;
   --state-pressed-opacity: 0.12;
+  /* Disabled controls: whole control faded, in every theme. */
+  --state-disabled-opacity: 0.38;
 
   /* Foreign data colours (calendars, app icons) normalised to the theme. */
   --data-l: 0.72;
