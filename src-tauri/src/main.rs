@@ -28,6 +28,7 @@ mod network;
 mod notifications;
 mod power;
 mod settings_window;
+mod smart;
 mod state;
 mod sysmon;
 mod system;
@@ -154,6 +155,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         actions: actions::Actions::default(),
         launcher: launcher::Launcher::default(),
         clipboard: clipboard::Clipboard::default(),
+        smart: smart::Smart::default(),
         calendar: calendars,
         owner,
         watchers: Mutex::new(Vec::new()),

@@ -2,7 +2,7 @@
  * Seed data of the simulated backend. Content (titles, names) is data, not
  * UI text, and therefore not translated.
  */
-import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ClipEntry, LauncherApp, ProcessInfo, Task, WifiNetwork } from '../contract';
+import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ClipEntry, LauncherApp, ProcessInfo, SmartFolder, SmartResult, Task, WifiNetwork } from '../contract';
 import { appIcon, COVERS, WALLPAPERS } from './art';
 
 /** A simulated track. */
@@ -197,6 +197,46 @@ export const LAUNCHER_APPS: Array<LauncherApp & { icon: string | null }> = [
   { id: 'Valve.Steam', name: 'Steam', launches: 0, icon: appIcon('#1b2838', 'game') },
   { id: 'Microsoft.Office.WINWORD.EXE.15', name: 'Word', launches: 0, icon: appIcon('#185abd', 'mail') },
   { id: 'Microsoft.Windows.ControlPanel', name: 'Systemsteuerung', launches: 0, icon: null },
+];
+
+/** Notes and photos the simulated smart search knows, with the words that find them and photo previews. */
+export const SMART_CORPUS: Array<SmartResult & { words: string; preview?: string }> = [
+  {
+    kind: 'note', path: 'C:\\Users\\me\\Documents\\Tresor\\Rezepte\\Brot.md', title: 'Sauerteigbrot', folder: 'Rezepte',
+    heading: 'Backen', snippet: 'Über Nacht gehen lassen, dann bei 250 Grad mit Dampf backen und nach 15 Minuten auf 210 Grad stellen.', taken: null,
+    words: 'brot backen sauerteig rezept ofen kochen essen',
+  },
+  {
+    kind: 'note', path: 'C:\\Users\\me\\Documents\\Tresor\\Reisen\\Norwegen.md', title: 'Norwegen 2027', folder: 'Reisen',
+    heading: 'Route › Lofoten', snippet: 'Fähre ab Bodø am Morgen nehmen, dann über Reine nach Å – unbedingt die Wanderung auf den Reinebringen.', taken: null,
+    words: 'urlaub reise norwegen lofoten wandern berge fähre',
+  },
+  {
+    kind: 'note', path: 'C:\\Users\\me\\Documents\\Tresor\\Projekte\\rice.md', title: 'rice – Ideen', folder: 'Projekte',
+    heading: 'Launcher', snippet: 'Notizen und Fotos direkt im App-Starter finden, ohne ein eigenes Suchfenster zu öffnen.', taken: null,
+    words: 'rice ideen launcher suche projekt island',
+  },
+  {
+    kind: 'photo', path: 'C:\\Users\\me\\Pictures\\2026\\IMG_2041.jpg', title: 'IMG_2041.jpg', folder: '2026',
+    heading: null, snippet: null, taken: '2026-08-12T14:03:00', preview: WALLPAPERS[0]?.url,
+    words: 'berge urlaub wandern himmel natur norwegen see',
+  },
+  {
+    kind: 'photo', path: 'C:\\Users\\me\\Pictures\\2026\\IMG_2107.jpg', title: 'IMG_2107.jpg', folder: '2026',
+    heading: null, snippet: null, taken: '2026-09-03T19:41:00', preview: WALLPAPERS[2]?.url,
+    words: 'abend stadt lichter brot markt essen',
+  },
+  {
+    kind: 'photo', path: 'C:\\Users\\me\\Pictures\\Kater.png', title: 'Kater.png', folder: '',
+    heading: null, snippet: null, taken: null, preview: WALLPAPERS[3]?.url,
+    words: 'katze kater tier haustier',
+  },
+];
+
+/** Folders shared with rice at start of the simulated smart search. */
+export const SMART_FOLDERS: SmartFolder[] = [
+  { index: '78420129c992db41', path: 'C:\\Users\\me\\Documents\\Tresor', content: ['notes'], state: 'ready', notes: 1834, photos: null },
+  { index: '9a1bd4e07c33f210', path: 'C:\\Users\\me\\Pictures', content: ['photos'], state: 'syncing', notes: null, photos: 4211 },
 ];
 
 /** A clipboard entry of the simulated backend; pictures carry their preview. */

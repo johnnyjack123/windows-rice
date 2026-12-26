@@ -215,6 +215,12 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `launcher_apps` | Apps des Startmenüs: `shell:AppsFolder` (`SHGetKnownFolderItem(FOLDERID_AppsFolder)` → `BHID_EnumItems`), je Eintrag `id` = Parsing-Name (AUMID oder Pfad unter einem bekannten Ordner) und Anzeigename. Ohne Deinstaller, Handbücher, Weblinks (`rice_core::launcher::is_listed`), gleiche Namen nur einmal. `launches` aus `configDir\launcher.json`. Dauert bis ~1 s; die Liste ist zugleich die Whitelist für die beiden folgenden Commands. |
 | `launcher_icon { id }` | Icon wie im Startmenü (`IShellItemImageFactory`, 48 px) als PNG-Data-URL, `null` ohne Icon; pro Sitzung zwischengespeichert. Nur ids der letzten Liste, sonst `not_found`. |
 | `launcher_launch { id }` | Startet `shell:AppsFolder\<id>` per `ShellExecuteExW` (ohne Fehlerdialog, `AllowSetForegroundWindow`) und zählt den Start in `launcher.json`. Nur ids der letzten Liste, sonst `not_found` – so kann die Island keine beliebigen Pfade oder URIs öffnen. |
+| `smart_status` | Smarte Suche (siehe „Smarte Suche (Emberwick)“): `not_installed` ohne Registry-Eintrag, sonst `index.list` und `runtime.status` der Laufzeit → freigegebene Ordner und das erste `problem` der Module `embed`, `index` (und `photos`, wenn ein Fotoordner dabei ist); antwortet die Laufzeit nicht: `unreachable`. |
+| `smart_search { query }` | `[]` unter 3 Zeichen oder ohne Emberwick. Sonst `index.search` mit `kind: ["note","photo"]`, `k: 3`, `mode: "semantic"`; Notizen ab Kosinus 0,35, Fotos ab 0,10 (`rice_core::smart`). Fehlen die Modelle oder sind sie aus (`-32001`/`-32002`/`-32008`), dieselbe Anfrage mit `mode: "keyword"`. Bis 8 s (erstes Laden der Modelle). Die Pfade der Ergebnisse sind die Whitelist der beiden folgenden Commands. |
+| `smart_open { path }` | Öffnet ein Ergebnis per `ShellExecuteW` mit seiner Standard-App. Nur Pfade aus Ergebnissen dieser Sitzung, sonst `not_found`. |
+| `smart_thumbnail { path }` | Miniatur aus dem Cache von Windows (`IShellItemImageFactory`, `SIIGBF_THUMBNAILONLY`, 96 px) als PNG-Data-URL, `null` ohne Miniatur; pro Sitzung zwischengespeichert. Whitelist wie `smart_open`. |
+| `smart_add_folder { kind, title }` | Ordnerauswahl von Windows (`IFileOpenDialog`, `FOS_PICKFOLDERS`, Titel aus dem Frontend, Besitzer = Einstellungsfenster), dann `index.add_folder { path, kind }`: Emberwick fragt im eigenen Dialog (vorher `AllowSetForegroundWindow` für die Laufzeit), höchstens 2 min. `null` bei abgebrochener Auswahl, sonst der Ordner aus `index.list`. Fehler: `-32010` → `access_denied`, `-32011` → `timeout`, `-32012`/`-32008` → `not_supported`, `-32602`/`-32003` → `invalid_args`. |
+| `smart_remove_folder { index, kind }` | `index.remove` für diese Art; Emberwick löscht den Index, wenn ihn niemand mehr nutzt. |
 | `island_occlusion` | Aktueller `Occlusion`-Zustand. |
 | `window_open_settings { page? }` | Siehe §3.2. |
 | `shell_open { target }` | **Whitelist:** `ms-settings:`-URIs, `https://`-URLs und Pfade innerhalb von `configDir`. Alles andere → `invalid_args`. Öffnen per `ShellExecuteW`. |
@@ -429,6 +435,24 @@ Herausziehen in andere Programme (Explorer, Chat, Mail). Code: `crates/rice-core
 - **Eigene Schreibvorgänge** gehören dem Listener-Fenster und werden am Besitzer erkannt und übersprungen.
 - **Pfade:** Screenshots-Commands nehmen nur Dateinamen aus der letzten Liste an (keine Pfadteile); Ziehen geht nur
   für Dateien, die rice selbst gespeichert hat oder die als einzelne Datei kopiert wurden.
+
+### Smarte Suche (Emberwick)
+
+Der App-Starter findet auch Notizen und Fotos nach Bedeutung, über die **Emberwick Runtime**, eine lokale KI-Laufzeit
+eines eigenen Projekts (<https://github.com/johnnyjack123/emberwick>, Protokoll in `docs/runtime-api.md`). rice hält
+keinen eigenen Index und lädt keine Modelle; ohne Emberwick findet der App-Starter einfach nur Apps.
+
+- **Verbindung** (`rice_win::emberwick`): Named Pipe und Programm aus `HKCU\Software\Emberwick\Runtime` (`Pipe`,
+  `Path`, vom Emberwick-Installer). JSON-RPC 2.0, eine Nachricht pro Zeile. Öffnen mit `SECURITY_IDENTIFICATION`;
+  danach muss der Besitzer der Pipe (`GetSecurityInfo`) der eigene Benutzer sein, sonst keine Verbindung (der Name ist
+  berechenbar, nur der Besitzer schützt). Fehlt die Pipe, startet rice `"<Path>" --runtime` (ohne Fenster, ohne
+  vererbte Handles, außerhalb eines Job-Objekts) und versucht es bis 8 s erneut. Eine Verbindung pro Anfrage, jeweils
+  mit `runtime.hello { client: "rice" }`: Die Laufzeit beendet sich ~10 s nach dem letzten Client, im Leerlauf kostet
+  die Suche also nichts. Lesen mit `PeekNamedPipe` und Frist, damit nichts hängen bleibt.
+- **Freigaben:** Emberwick liest nur Ordner, die der Nutzer rice freigegeben hat; eine Freigabe gehört dem Namen
+  `rice` zusammen mit dem Ordner von `rice.exe` (eine Entwicklungsversion braucht also eigene). Die Zustimmung holt
+  Emberwick selbst ein, rice zeigt nur die Ordnerauswahl.
+- **Einstellung** `launcher.smartSearch` (Standard `true`) wertet nur das Frontend aus.
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 

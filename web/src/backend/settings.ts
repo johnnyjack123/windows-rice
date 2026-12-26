@@ -39,6 +39,9 @@ export const DEFAULT_SETTINGS: Settings = {
   calendar: {
     reminderLead: 10,
   },
+  launcher: {
+    smartSearch: true,
+  },
   clipboard: {
     history: true,
     screenshotPreview: true,

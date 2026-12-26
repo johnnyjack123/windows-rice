@@ -181,6 +181,10 @@ export interface Settings {
     /** Minutes before an event when the island shows it. */
     reminderLead: number;
   };
+  launcher: {
+    /** Also find notes and photos through Emberwick's semantic search. */
+    smartSearch: boolean;
+  };
   clipboard: {
     /** Record what is copied; switching it off forgets the history. */
     history: boolean;
@@ -491,6 +495,51 @@ export interface LauncherApp {
   launches: number;
 }
 
+/** What a folder is shared with rice for, in the smart search (Emberwick). */
+export type SmartContent = 'notes' | 'photos';
+
+/** A note or photo the smart search found (Emberwick's semantic search). */
+export interface SmartResult {
+  kind: 'note' | 'photo';
+  /** Absolute path; the only thing `smart_open` and `smart_thumbnail` accept. */
+  path: string;
+  /** Note title (front matter or file name) or the photo's file name. */
+  title: string;
+  /** Folder of the file inside the shared folder, "/"-separated; "" at its top. */
+  folder: string;
+  /** Notes: heading path of the best section, e.g. "Reisen › Norwegen". */
+  heading: string | null;
+  /** Notes: text of the best section. */
+  snippet: string | null;
+  /** Photos: when it was taken (EXIF, local time "YYYY-MM-DDTHH:mm:ss"). */
+  taken: string | null;
+}
+
+/** A folder Emberwick searches for rice. */
+export interface SmartFolder {
+  /** Emberwick's id of the folder. */
+  index: string;
+  path: string;
+  /** What it is shared with rice for. */
+  content: SmartContent[];
+  /** `pending`: waits for the charger or a model; `syncing`: being read. */
+  state: 'new' | 'queued' | 'syncing' | 'pending' | 'ready';
+  /** Notes in the index (only with `notes`). */
+  notes: number | null;
+  /** Photos in the index (only with `photos`). */
+  photos: number | null;
+}
+
+/** State of the smart search. */
+export interface SmartStatus {
+  /** `not_installed`: no Emberwick; `unreachable`: its runtime did not answer; `ready`: it answered. */
+  state: 'not_installed' | 'unreachable' | 'ready';
+  /** Folders shared with rice; empty unless `ready`. */
+  folders: SmartFolder[];
+  /** A problem of the runtime, already worded for users by Emberwick (e.g. models missing). */
+  problem: string | null;
+}
+
 /** What a clipboard entry holds. */
 export type ClipKind = 'text' | 'image' | 'files';
 
@@ -638,6 +687,23 @@ export interface Commands {
   launcher_icon: { args: { id: string }; result: string | null };
   /** Starts an app of the last `launcher_apps` and counts the start; `not_found` for any other id. */
   launcher_launch: { args: { id: string }; result: void };
+
+  /** Smart search: whether Emberwick answers, the folders shared with rice, its problems. Starts the runtime if needed. */
+  smart_status: { args: void; result: SmartStatus };
+  /** Notes and photos for a query, by meaning; [] without Emberwick or shared folders. Takes up to a few seconds when models load. */
+  smart_search: { args: { query: string }; result: SmartResult[] };
+  /** Opens a file of a recent `smart_search` with its default app; `not_found` for any other path. */
+  smart_open: { args: { path: string }; result: void };
+  /** Thumbnail (PNG data URL) of a photo of a recent `smart_search`; null if Windows has none; `not_found` otherwise. */
+  smart_thumbnail: { args: { path: string }; result: string | null };
+  /**
+   * Lets the user pick a folder (Windows' picker, titled `title`) and shares it with rice through Emberwick, which asks
+   * for consent in its own dialog (up to 2 min). null = picker cancelled. Errors: `access_denied` declined,
+   * `timeout` no answer, `not_supported` Emberwick or its manager missing, `invalid_args` folder not allowed.
+   */
+  smart_add_folder: { args: { kind: SmartContent; title: string }; result: SmartFolder | null };
+  /** Stops sharing a folder (for one kind); Emberwick deletes its index once nobody uses it. */
+  smart_remove_folder: { args: { index: string; kind: SmartContent }; result: void };
 
   /** The clipboard history, newest first. Empty while `clipboard.history` is off. */
   clipboard_list: { args: void; result: ClipEntry[] };

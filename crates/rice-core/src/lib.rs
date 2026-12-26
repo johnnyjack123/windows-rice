@@ -20,6 +20,7 @@ pub mod patch;
 pub mod presence;
 pub mod settings;
 pub mod shell;
+pub mod smart;
 pub mod sysmon;
 pub mod theme;
 pub mod time;

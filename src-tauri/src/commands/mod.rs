@@ -10,6 +10,7 @@ mod connectivity;
 mod devices;
 mod island;
 mod notifications;
+mod smart;
 mod system;
 
 /// Registers commands and records their names for the contract test.
@@ -55,6 +56,12 @@ commands![
     island::launcher_apps,
     island::launcher_icon,
     island::launcher_launch,
+    smart::smart_status,
+    smart::smart_search,
+    smart::smart_open,
+    smart::smart_thumbnail,
+    smart::smart_add_folder,
+    smart::smart_remove_folder,
     devices::media_get,
     devices::media_control,
     devices::media_seek,

@@ -950,6 +950,95 @@ pub struct LauncherApp {
     pub launches: u32,
 }
 
+/// What a folder is shared with rice for, in the smart search.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum SmartContent {
+    Notes,
+    Photos,
+}
+
+impl SmartContent {
+    /// The word Emberwick uses (`kind` of `index.add_folder`).
+    pub fn as_str(self) -> &'static str {
+        match self {
+            SmartContent::Notes => "notes",
+            SmartContent::Photos => "photos",
+        }
+    }
+}
+
+/// A note or photo the smart search found.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartResult {
+    /// "note" or "photo".
+    pub kind: &'static str,
+    pub path: String,
+    pub title: String,
+    pub folder: String,
+    pub heading: Option<String>,
+    pub snippet: Option<String>,
+    pub taken: Option<String>,
+}
+
+/// A folder Emberwick searches for rice.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartFolder {
+    pub index: String,
+    pub path: String,
+    pub content: Vec<SmartContent>,
+    pub state: String,
+    pub notes: Option<u64>,
+    pub photos: Option<u64>,
+}
+
+/// Whether Emberwick answers (`SmartStatus.state`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SmartState {
+    NotInstalled,
+    Unreachable,
+    Ready,
+}
+
+/// State of the smart search.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SmartStatus {
+    pub state: SmartState,
+    pub folders: Vec<SmartFolder>,
+    pub problem: Option<String>,
+}
+
+/// `smart_search`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct QueryArgs {
+    pub query: String,
+}
+
+/// `smart_open`, `smart_thumbnail`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct PathArgs {
+    pub path: String,
+}
+
+/// `smart_add_folder`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SmartAddFolderArgs {
+    pub kind: SmartContent,
+    /// Title of the folder picker, localised by the frontend.
+    pub title: String,
+}
+
+/// `smart_remove_folder`.
+#[derive(Debug, Clone, Deserialize)]
+pub struct SmartRemoveFolderArgs {
+    pub index: String,
+    pub kind: SmartContent,
+}
+
 /// What a clipboard entry holds.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

@@ -75,7 +75,7 @@ impl Drop for UserOnly {
 }
 
 /// SID of the user this process runs as, e.g. "S-1-5-21-…".
-fn current_user_sid() -> windows::core::Result<String> {
+pub(crate) fn current_user_sid() -> windows::core::Result<String> {
     let mut token = HANDLE::default();
     // SAFETY: token of our own process, closed below; the buffer is u64-aligned
     // as TOKEN_USER requires and sized by the first call.

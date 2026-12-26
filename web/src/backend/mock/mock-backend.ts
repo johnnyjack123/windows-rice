@@ -7,14 +7,14 @@ import type {
   AgentIntegration, AgentRequest, AppNotification, Appearance, ArgsOf, AudioState, AutostartState, BackendError, BluetoothState, BreakOverlay, CalendarAccount,
   CalendarEvent, ClipEntry, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
   NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, RiceAction, StoredSettings,
-  Screenshot, SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
+  Screenshot, SmartFolder, SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
 } from '../contract';
 import { Emitter, type InvokeArgs, type Transport } from '../transport';
 import { applyPatch, resolveSettings } from '../settings';
 import { WALLPAPERS } from './art';
 import {
   AGENT_REQUESTS, AGENT_STATUS, CALENDARS, CLIP_POOL, CLIPBOARD, DEVICES, eventsOfDay, type MockClip, SCREENSHOTS, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
-  PROCESSES, SYSTEM_FONTS, TRACKS, dayStart,
+  PROCESSES, SMART_CORPUS, SMART_FOLDERS, SYSTEM_FONTS, TRACKS, dayStart,
 } from './data';
 
 type Handlers = { [C in CommandName]: (args: ArgsOf<C>) => ResultOf<C> | Promise<ResultOf<C>> };
@@ -112,6 +112,9 @@ export class MockBackend implements Transport {
   ];
   private agentPool = 0;
   private launcherApps = LAUNCHER_APPS.map((app) => ({ ...app }));
+  /** Smart search: whether "Emberwick" is installed, and the folders shared with rice. */
+  private smartInstalled = true;
+  private smartFolders: SmartFolder[] = SMART_FOLDERS.map((folder) => ({ ...folder, content: [...folder.content] }));
   private clips: Array<MockClip & { id: string; time: string }> = CLIPBOARD.map(({ minutesAgo, ...clip }, i) => ({
     ...clip, id: `c${i}`, time: new Date(Date.now() - minutesAgo * 60000).toISOString(),
   }));
@@ -266,6 +269,57 @@ export class MockBackend implements Transport {
       const app = this.launcherApps.find((a) => a.id === id) ?? fail('not_found', `no app ${id}`);
       app.launches += 1;
       console.info(`[mock] launch ${app.name}`);
+    },
+    smart_status: async () => {
+      await sleep(120);
+      return this.smartInstalled
+        ? { state: 'ready', folders: this.smartFolders.map((folder) => ({ ...folder, content: [...folder.content] })), problem: null }
+        : { state: 'not_installed', folders: [], problem: null };
+    },
+    smart_search: async ({ query }) => {
+      const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length >= 3);
+      if (!this.smartInstalled || words.length === 0) {
+        return [];
+      }
+      // Meaning is simulated by keyword lists; the delay is that of loaded models.
+      await sleep(180);
+      const shared = (kind: 'note' | 'photo'): boolean => this.smartFolders.some((folder) => folder.content.includes(kind === 'note' ? 'notes' : 'photos'));
+      return SMART_CORPUS.filter((entry) => shared(entry.kind) && words.some((word) => entry.words.includes(word) || entry.title.toLowerCase().includes(word)))
+        .map(({ words: _words, preview: _preview, ...result }) => result);
+    },
+    smart_open: ({ path }) => {
+      const entry = SMART_CORPUS.find((e) => e.path === path) ?? fail('not_found', `no result ${path}`);
+      console.info(`[mock] open ${entry.title}`);
+    },
+    smart_thumbnail: async ({ path }) => {
+      await sleep(60);
+      return (SMART_CORPUS.find((e) => e.path === path) ?? fail('not_found', `no result ${path}`)).preview ?? null;
+    },
+    smart_add_folder: async ({ kind }) => {
+      if (!this.smartInstalled) {
+        fail('not_supported', 'Emberwick is not installed');
+      }
+      // Picker and consent dialog take a moment; the second folder of a kind is declined, to show that state.
+      await sleep(1200);
+      const count = this.smartFolders.filter((folder) => folder.content.includes(kind)).length;
+      if (count >= 2) {
+        fail('access_denied', 'declined in Emberwick');
+      }
+      const folder: SmartFolder = {
+        index: `mock${Date.now().toString(16)}`,
+        path: kind === 'notes' ? `C:\\Users\\me\\Documents\\Notizen ${count + 1}` : `C:\\Users\\me\\Pictures\\Album ${count + 1}`,
+        content: [kind],
+        state: 'queued',
+        notes: kind === 'notes' ? 0 : null,
+        photos: kind === 'photos' ? 0 : null,
+      };
+      this.smartFolders = [...this.smartFolders, folder];
+      return folder;
+    },
+    smart_remove_folder: ({ index, kind }) => {
+      this.smartFolders = this.smartFolders
+        .map((folder) => (folder.index === index ? { ...folder, content: folder.content.filter((c) => c !== kind) } : folder))
+        .filter((folder) => folder.content.length > 0);
     },
     clipboard_list: () => this.clipEntries(),
     clipboard_preview: async ({ id }) => {
@@ -695,6 +749,10 @@ export class MockBackend implements Transport {
     /** The launcher hotkey was pressed. */
     launcherHotkey: (): void => {
       this.emit('island://launcher', null);
+    },
+    /** Simulates Emberwick being installed or not (smart search). */
+    setSmartInstalled: (installed: boolean): void => {
+      this.smartInstalled = installed;
     },
     runAction: (action: RiceAction, minutes?: number): void => {
       this.emit('actions://run', { id: `x${Date.now()}`, action, minutes });
