@@ -93,6 +93,14 @@ export const fmt = {
 
   /**
    * @param date - Day.
+   * @returns Short date like "12. Aug. 2026" / "Aug 12, 2026".
+   */
+  shortDate(date: Date): string {
+    return date.toLocaleDateString(i18n.tag, { day: 'numeric', month: 'short', year: 'numeric' });
+  },
+
+  /**
+   * @param date - Day.
    * @returns Short weekday like "Di" / "Tue".
    */
   weekday(date: Date): string {

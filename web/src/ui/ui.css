@@ -29,7 +29,7 @@
 }
 .has-state:disabled,
 .has-state.is-disabled {
-  opacity: 0.38;
+  opacity: var(--state-disabled-opacity);
   cursor: not-allowed;
 }
 .has-state:disabled::before,
@@ -197,7 +197,7 @@
   border-radius: var(--radius-tile-pressed);
 }
 .tile.is-unavailable {
-  opacity: 0.38;
+  opacity: var(--state-disabled-opacity);
 }
 .tile__toggle {
   display: grid;
@@ -286,7 +286,7 @@
   touch-action: none;
 }
 .slider.is-disabled {
-  opacity: 0.38;
+  opacity: var(--state-disabled-opacity);
   cursor: not-allowed;
 }
 .slider__track {
@@ -367,7 +367,7 @@
   scale: 1.12 0.92;
 }
 .switch:disabled {
-  opacity: 0.38;
+  opacity: var(--state-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -473,7 +473,7 @@
   box-shadow: var(--elevation-raised);
 }
 .seg__btn:disabled {
-  opacity: 0.38;
+  opacity: var(--state-disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -620,6 +620,13 @@
 }
 .field.is-error {
   box-shadow: inset 0 0 0 1.5px var(--color-negative);
+}
+.field.is-disabled {
+  opacity: var(--state-disabled-opacity);
+  cursor: not-allowed;
+}
+.field.is-disabled input {
+  cursor: not-allowed;
 }
 .field input {
   flex: 1;

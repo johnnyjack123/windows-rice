@@ -15,6 +15,7 @@ use crate::media::Media;
 use crate::network::Network;
 use crate::notifications::Notifications;
 use crate::power::Power;
+use crate::smart::Smart;
 use crate::sysmon::Monitor;
 use crate::system::SystemState;
 use rice_core::contract::UserTheme;
@@ -73,6 +74,7 @@ pub struct AppState {
     pub actions: Actions,
     pub launcher: Launcher,
     pub clipboard: Clipboard,
+    pub smart: Smart,
     pub calendar: Calendars,
     /// Invisible owner of the island and break windows (keeps them out of Alt+Tab).
     pub owner: isize,

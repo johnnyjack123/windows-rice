@@ -71,15 +71,5 @@
       <Range value={island.offsetTop} min={0} max={40} step={1} label={s.offsetTop} text={`${island.offsetTop} px`} oninput={(v) => set({ offsetTop: v })} />
       <span class="setting__value num">{island.offsetTop} px</span>
     </Setting>
-    <Setting label={s.hotkey} hint={s.hotkeyHint}>
-      <label class="field">
-        <input value={island.hotkey} aria-label={s.hotkey} onchange={(e) => set({ hotkey: e.currentTarget.value.trim() })} />
-      </label>
-    </Setting>
-    <Setting label={s.launcherHotkey} hint={s.launcherHotkeyHint}>
-      <label class="field">
-        <input value={island.launcherHotkey} aria-label={s.launcherHotkey} onchange={(e) => set({ launcherHotkey: e.currentTarget.value.trim() })} />
-      </label>
-    </Setting>
   </section>
 </div>

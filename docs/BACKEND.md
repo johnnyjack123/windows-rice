@@ -123,8 +123,10 @@ Island-Fensters, auch außerhalb des Fensters), nur bei Bewegung und höchstens 
 das Melden wieder aus.
 
 **Hotkeys.** `settings.island.hotkey` (Standard `"Super+Alt+Space"`) global registrieren → `island://toggle`;
-`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Bei Änderung einer der
-beiden Einstellungen beide neu registrieren. Ein belegtes Kürzel wird nur geloggt.
+`settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Jedes Kürzel lässt sich
+abschalten (`island.hotkeyEnabled`, `island.launcherHotkeyEnabled`, Standard `true`); abgeschaltet wird es nicht
+registriert, der Text bleibt für das Wiedereinschalten erhalten. Bei Änderung einer dieser Einstellungen beide neu
+registrieren. Ein belegtes Kürzel wird nur geloggt.
 
 **Vollbild/Sperrbildschirm:** Bei Sperre (`WTS_SESSION_LOCK`) nichts senden; das Fenster bleibt einfach unsichtbar.
 
@@ -193,7 +195,9 @@ based_on = "paper"        # im JSON: basedOn
 
 Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls der Schlüssel fehlt):
 `island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
-`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `locale = "auto"`,
+`island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `island.hotkeyEnabled = true`,
+`island.launcherHotkeyEnabled = true` (`false` → das Kürzel gilt als leer), `launcher.smartSearch = false` (Opt-in,
+siehe „Smarte Suche“), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System
@@ -212,6 +216,12 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `launcher_apps` | Apps des Startmenüs: `shell:AppsFolder` (`SHGetKnownFolderItem(FOLDERID_AppsFolder)` → `BHID_EnumItems`), je Eintrag `id` = Parsing-Name (AUMID oder Pfad unter einem bekannten Ordner) und Anzeigename. Ohne Deinstaller, Handbücher, Weblinks (`rice_core::launcher::is_listed`), gleiche Namen nur einmal. `launches` aus `configDir\launcher.json`. Dauert bis ~1 s; die Liste ist zugleich die Whitelist für die beiden folgenden Commands. |
 | `launcher_icon { id }` | Icon wie im Startmenü (`IShellItemImageFactory`, 48 px) als PNG-Data-URL, `null` ohne Icon; pro Sitzung zwischengespeichert. Nur ids der letzten Liste, sonst `not_found`. |
 | `launcher_launch { id }` | Startet `shell:AppsFolder\<id>` per `ShellExecuteExW` (ohne Fehlerdialog, `AllowSetForegroundWindow`) und zählt den Start in `launcher.json`. Nur ids der letzten Liste, sonst `not_found` – so kann die Island keine beliebigen Pfade oder URIs öffnen. |
+| `smart_status` | Smarte Suche (siehe „Smarte Suche (Emberwick)“): `off`, solange `launcher.smartSearch` aus ist (ohne Emberwick anzusprechen), `not_installed` ohne Registry-Eintrag, sonst `index.list` und `runtime.status` der Laufzeit → freigegebene Ordner und das erste `problem` der Module `embed`, `index` (und `photos`, wenn ein Fotoordner dabei ist); antwortet die Laufzeit nicht: `unreachable`. |
+| `smart_search { query }` | `[]` bei ausgeschalteter Einstellung, unter 3 Zeichen oder ohne Emberwick. Sonst `index.search` mit `kind: ["note","photo"]`, `k: 3`, `mode: "semantic"`; Notizen ab Kosinus 0,35, Fotos ab 0,10 (`rice_core::smart`). Fehlen die Modelle oder sind sie aus (`-32001`/`-32002`/`-32008`), dieselbe Anfrage mit `mode: "keyword"`. Bis 8 s (erstes Laden der Modelle). Die Pfade der Ergebnisse sind die Whitelist der beiden folgenden Commands. |
+| `smart_open { path }` | Öffnet ein Ergebnis per `ShellExecuteW` mit seiner Standard-App. Nur Pfade aus Ergebnissen dieser Sitzung, sonst `not_found`. |
+| `smart_thumbnail { path }` | Miniatur aus dem Cache von Windows (`IShellItemImageFactory`, `SIIGBF_THUMBNAILONLY`, 96 px) als PNG-Data-URL, `null` ohne Miniatur; pro Sitzung zwischengespeichert. Whitelist wie `smart_open`. |
+| `smart_add_folder { kind, title }` | Ordnerauswahl von Windows (`IFileOpenDialog`, `FOS_PICKFOLDERS`, Titel aus dem Frontend, Besitzer = Einstellungsfenster), dann `index.add_folder { path, kind }`: Emberwick fragt im eigenen Dialog (vorher `AllowSetForegroundWindow` für die Laufzeit), höchstens 2 min. `null` bei abgebrochener Auswahl, sonst der Ordner aus `index.list`. Fehler: `-32010` → `access_denied`, `-32011` → `timeout`, `-32012`/`-32008` → `not_supported`, `-32602`/`-32003` → `invalid_args`. |
+| `smart_remove_folder { index, kind }` | `index.remove` für diese Art; Emberwick löscht den Index, wenn ihn niemand mehr nutzt. |
 | `island_occlusion` | Aktueller `Occlusion`-Zustand. |
 | `window_open_settings { page? }` | Siehe §3.2. |
 | `shell_open { target }` | **Whitelist:** `ms-settings:`-URIs, `https://`-URLs und Pfade innerhalb von `configDir`. Alles andere → `invalid_args`. Öffnen per `ShellExecuteW`. |
@@ -426,6 +436,27 @@ Herausziehen in andere Programme (Explorer, Chat, Mail). Code: `crates/rice-core
 - **Eigene Schreibvorgänge** gehören dem Listener-Fenster und werden am Besitzer erkannt und übersprungen.
 - **Pfade:** Screenshots-Commands nehmen nur Dateinamen aus der letzten Liste an (keine Pfadteile); Ziehen geht nur
   für Dateien, die rice selbst gespeichert hat oder die als einzelne Datei kopiert wurden.
+
+### Smarte Suche (Emberwick)
+
+Der App-Starter findet auch Notizen und Fotos nach Bedeutung, über die **Emberwick Runtime**, eine lokale KI-Laufzeit
+eines eigenen Projekts (<https://github.com/johnnyjack123/emberwick>, Protokoll in `docs/runtime-api.md`). rice hält
+keinen eigenen Index und lädt keine Modelle; ohne Emberwick findet der App-Starter einfach nur Apps.
+
+- **Verbindung** (`rice_win::emberwick`): Named Pipe und Programm aus `HKCU\Software\Emberwick\Runtime` (`Pipe`,
+  `Path`, vom Emberwick-Installer). JSON-RPC 2.0, eine Nachricht pro Zeile. Öffnen mit `SECURITY_IDENTIFICATION`;
+  danach muss der Besitzer der Pipe (`GetSecurityInfo`) der eigene Benutzer sein, sonst keine Verbindung (der Name ist
+  berechenbar, nur der Besitzer schützt). Fehlt die Pipe, startet rice `"<Path>" --runtime` (ohne Fenster, ohne
+  vererbte Handles, außerhalb eines Job-Objekts) und versucht es bis 8 s erneut. Eine Verbindung pro Anfrage, jeweils
+  mit `runtime.hello { client: "rice" }`: Die Laufzeit beendet sich ~10 s nach dem letzten Client, im Leerlauf kostet
+  die Suche also nichts. Lesen mit `PeekNamedPipe` und Frist, damit nichts hängen bleibt.
+- **Freigaben:** Emberwick liest nur Ordner, die der Nutzer rice freigegeben hat; eine Freigabe gehört dem Namen
+  `rice` zusammen mit dem Ordner von `rice.exe` (eine Entwicklungsversion braucht also eigene). Die Zustimmung holt
+  Emberwick selbst ein, rice zeigt nur die Ordnerauswahl.
+- **Opt-in:** `launcher.smartSearch` (Standard `false`, Einstellungen › Schnellsuche › „Mit Emberwick verbinden“).
+  Solange sie aus ist, spricht kein Command Emberwick an, nicht einmal seinen Registry-Schlüssel: `smart_status`
+  meldet `off`, `smart_search` liefert `[]`, Freigeben und Beenden einer Freigabe antworten `not_supported`. Das
+  Backend prüft das selbst (`BackendSettings::smart_search`), nicht nur die Oberfläche.
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 
@@ -671,6 +702,14 @@ Vertrag stehen.
   einmalig angelegt in `Cert:\CurrentUser\My` mit **nicht exportierbarem** privatem Schlüssel – nie als Datei, nie im
   Repo. Kostenpflichtige Alternativen (Microsoft Artifact Signing: für Einzelpersonen nur USA/Kanada) sind für ein
   privates Projekt unverhältnismäßig.
+- **Logos der Identität:** Windows sucht die Logos aus dem Manifest (`Assets\*.png`) im *externen Ort*, also neben
+  `rice.exe`, nicht im Paket (am echten System nachgewiesen: ohne die Dateien dort liefert die Shell für
+  `<Familie>!rice` ein leeres Dokumentsymbol, Taskleiste und Mitteilungen zeigen dann eine graue Fläche). Die
+  Release-Konfiguration installiert sie deshalb als Ressourcen nach `<Installationsordner>\Assets\`. Die Taskleiste
+  braucht außerdem Größen „ohne Platte“ (`Square44x44Logo.targetsize-<n>_altform-unplated.png` und `-lightunplated`,
+  erzeugt von `scripts/logo-sizes.ps1`) und eine `resources.pri`, die sie findet (MakePri in
+  `identity-package.ps1`, im Paket und neben `rice.exe`); sonst legt sie das Logo verkleinert auf eine Platte in der
+  Akzentfarbe (`BackgroundColor="transparent"`).
 - **Installer (NSIS, pro Benutzer),** Hooks in `src-tauri/windows/hooks.nsh`:
   - *Vor der Installation:* läuft rice schon (Update), beendet `rice.exe --quit` es geordnet.
   - *Danach:* `identity.ps1 -Install` vertraut dem Zertifikat in `Cert:\LocalMachine\TrustedPeople` und registriert das

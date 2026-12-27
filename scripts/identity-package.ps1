@@ -45,6 +45,7 @@ function Find-SdkTool([string]$name) {
   return $tool
 }
 $makeAppx = Find-SdkTool 'makeappx.exe'
+$makePri = Find-SdkTool 'makepri.exe'
 $signTool = Find-SdkTool 'signtool.exe'
 
 # Package version = app version plus a fourth part (MSIX wants four).
@@ -69,6 +70,18 @@ Copy-Item (Join-Path $root 'src-tauri\package\Assets\*') (Join-Path $stage 'Asse
 [xml]$manifest = Get-Content -Raw -Encoding UTF8 (Join-Path $root 'src-tauri\package\AppxManifest.xml')
 $manifest.DocumentElement.GetElementsByTagName('Identity')[0].SetAttribute('Version', $version)
 $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
+
+# resources.pri lets Windows pick the taskbar sizes by their qualifiers
+# (targetsize, altform-unplated); without it the taskbar puts the logo on a
+# plate in the accent colour. Windows reads it from the external location
+# too, so the installer also puts it next to rice.exe.
+$priConfig = Join-Path $out 'priconfig.xml'
+& $makePri createconfig /cf $priConfig /dq en-US /pv 10.0.0 /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "MakePri createconfig failed ($LASTEXITCODE)." }
+& $makePri new /pr $stage /cf $priConfig /mn (Join-Path $stage 'AppxManifest.xml') /of (Join-Path $stage 'resources.pri') /o | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "MakePri new failed ($LASTEXITCODE)." }
+Copy-Item (Join-Path $stage 'resources.pri') (Join-Path $out 'resources.pri')
+Remove-Item $priConfig
 
 $msix = Join-Path $out 'rice.msix'
 & $makeAppx pack /o /nv /d $stage /p $msix | Out-Null

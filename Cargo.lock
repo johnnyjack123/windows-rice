@@ -3338,6 +3338,7 @@ version = "0.2.0"
 dependencies = [
  "log",
  "rice-core",
+ "serde_json",
  "windows",
  "windows-collections",
  "windows-core",

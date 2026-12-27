@@ -6,6 +6,11 @@
   Development: scripts/sparse-package.ps1 registers this folder (Developer Mode).
   Release (step 7): packed with MakeAppx /nv, signed, registered by the installer.
   Name, Publisher and Application Id must match src-tauri/windows-app-manifest.xml.
+  Windows looks for the logos below in the external location, not in the
+  package: the installer also puts Assets\ next to rice.exe
+  (tauri.release.conf.json), else taskbar and notifications show a blank icon.
+  The taskbar wants the "targetsize-*_altform-unplated" sizes (scripts/logo-sizes.ps1)
+  and resources.pri to find them, else it draws the logo on an accent-coloured plate.
 -->
 <Package IgnorableNamespaces="uap uap3 uap10 rescap"
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"

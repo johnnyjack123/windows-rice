@@ -389,7 +389,7 @@
   cursor: grab;
 }
 
-/* ── App launcher ─────────────────────────────────────────────────────────
+/* ── Quick search (app launcher) ─────────────────────────────────────────
    The island itself grows into a search field with results: island
    material and island text, not the control centre's surface. Rows are
    concentric with the shape; the search icon sits on the axis of the icons. */
@@ -480,6 +480,66 @@
 }
 .launcher__note.is-error {
   color: var(--color-negative);
+}
+/* Notes and photos (Emberwick, opt-in) join below apps and commands, each
+   group under a quiet caption aligned with the row text. */
+.launcher__group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-half);
+  font: var(--type-caption);
+  color: var(--color-on-island-muted);
+}
+.launcher__text {
+  display: grid;
+  min-width: 0;
+}
+.launcher__sub {
+  font: var(--type-caption);
+  color: var(--color-on-island-muted);
+}
+.launcher__row--info .launcher__name {
+  font: var(--type-body);
+  color: var(--color-on-island-muted);
+}
+.launcher__photos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.launcher__photo {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: max(var(--radius-min), calc(var(--radius-live) - var(--space-2)));
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-standard);
+}
+.launcher__photo.is-selected {
+  background: color-mix(in srgb, var(--color-on-island) var(--mix-container-high), transparent);
+}
+.launcher__thumb {
+  display: block;
+  width: 100%;
+  aspect-ratio: var(--launcher-thumb-aspect);
+  object-fit: cover;
+  border-radius: max(var(--radius-min), calc(var(--radius-live) - var(--space-2) - var(--space-1)));
+  background: color-mix(in srgb, var(--color-on-island) var(--mix-container), transparent);
+}
+.launcher__thumb--empty {
+  display: grid;
+  place-items: center;
+  color: var(--color-on-island-muted);
+}
+.launcher__caption {
+  padding-inline: var(--space-1);
+  font: var(--type-caption);
+  color: var(--color-on-island-muted);
+}
+.launcher__photo.is-selected .launcher__caption {
+  color: var(--color-on-island);
 }
 
 /* ── OSD (volume, brightness) ───────────────────────────────────────────── */

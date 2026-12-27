@@ -23,7 +23,7 @@ pub fn plugin() -> TauriPlugin<Wry> {
         .build()
 }
 
-/// Replaces the registered shortcuts. An empty launcher shortcut means none.
+/// Replaces the registered shortcuts. An empty shortcut means none (switched off).
 /// A taken or malformed shortcut is logged, never fatal (another app may own it).
 pub fn register(app: &AppHandle, island: &str, launcher: &str) {
     let shortcuts = app.global_shortcut();
@@ -32,7 +32,9 @@ pub fn register(app: &AppHandle, island: &str, launcher: &str) {
     }
     let launcher = if launcher.is_empty() { None } else { bind(app, launcher) };
     *LAUNCHER.locked() = launcher;
-    bind(app, island);
+    if !island.is_empty() {
+        bind(app, island);
+    }
 }
 
 fn bind(app: &AppHandle, accelerator: &str) -> Option<Shortcut> {

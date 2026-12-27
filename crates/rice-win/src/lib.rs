@@ -16,6 +16,8 @@ pub mod brightness;
 pub mod com;
 pub mod console;
 pub mod credentials;
+pub mod dialog;
+pub mod emberwick;
 pub mod events;
 pub mod fonts;
 pub mod locale;
