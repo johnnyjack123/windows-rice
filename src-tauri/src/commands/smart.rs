@@ -6,8 +6,8 @@ use rice_core::contract::{PathArgs, QueryArgs, SmartAddFolderArgs, SmartFolder, 
 use tauri::AppHandle;
 
 #[tauri::command]
-pub async fn smart_status() -> BackendResult<SmartStatus> {
-    smart::status().await
+pub async fn smart_status(app: AppHandle) -> BackendResult<SmartStatus> {
+    smart::status(&app).await
 }
 
 #[tauri::command]
@@ -31,6 +31,6 @@ pub async fn smart_add_folder(app: AppHandle, args: SmartAddFolderArgs) -> Backe
 }
 
 #[tauri::command]
-pub async fn smart_remove_folder(args: SmartRemoveFolderArgs) -> BackendResult<()> {
-    smart::remove_folder(args.index, args.kind).await
+pub async fn smart_remove_folder(app: AppHandle, args: SmartRemoveFolderArgs) -> BackendResult<()> {
+    smart::remove_folder(&app, args.index, args.kind).await
 }

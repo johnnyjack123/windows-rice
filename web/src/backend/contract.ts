@@ -182,7 +182,7 @@ export interface Settings {
     reminderLead: number;
   };
   launcher: {
-    /** Also find notes and photos through Emberwick's semantic search. */
+    /** Also find notes and photos through Emberwick's semantic search (opt-in: rice contacts Emberwick only while true). */
     smartSearch: boolean;
   };
   clipboard: {
@@ -532,8 +532,11 @@ export interface SmartFolder {
 
 /** State of the smart search. */
 export interface SmartStatus {
-  /** `not_installed`: no Emberwick; `unreachable`: its runtime did not answer; `ready`: it answered. */
-  state: 'not_installed' | 'unreachable' | 'ready';
+  /**
+   * `off`: not connected (`launcher.smartSearch` false, rice does not contact Emberwick); `not_installed`: no
+   * Emberwick; `unreachable`: its runtime did not answer; `ready`: it answered.
+   */
+  state: 'off' | 'not_installed' | 'unreachable' | 'ready';
   /** Folders shared with rice; empty unless `ready`. */
   folders: SmartFolder[];
   /** A problem of the runtime, already worded for users by Emberwick (e.g. models missing). */
@@ -688,9 +691,9 @@ export interface Commands {
   /** Starts an app of the last `launcher_apps` and counts the start; `not_found` for any other id. */
   launcher_launch: { args: { id: string }; result: void };
 
-  /** Smart search: whether Emberwick answers, the folders shared with rice, its problems. Starts the runtime if needed. */
+  /** Smart search: whether Emberwick answers, the folders shared with rice, its problems. Starts the runtime if needed; `off` without contacting it while `launcher.smartSearch` is false. */
   smart_status: { args: void; result: SmartStatus };
-  /** Notes and photos for a query, by meaning; [] without Emberwick or shared folders. Takes up to a few seconds when models load. */
+  /** Notes and photos for a query, by meaning; [] while `launcher.smartSearch` is false, without Emberwick or shared folders. Takes up to a few seconds when models load. */
   smart_search: { args: { query: string }; result: SmartResult[] };
   /** Opens a file of a recent `smart_search` with its default app; `not_found` for any other path. */
   smart_open: { args: { path: string }; result: void };

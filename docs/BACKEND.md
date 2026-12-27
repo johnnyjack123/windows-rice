@@ -196,7 +196,8 @@ based_on = "paper"        # im JSON: basedOn
 Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls der Schlüssel fehlt):
 `island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
 `island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `island.hotkeyEnabled = true`,
-`island.launcherHotkeyEnabled = true` (`false` → das Kürzel gilt als leer), `locale = "auto"`,
+`island.launcherHotkeyEnabled = true` (`false` → das Kürzel gilt als leer), `launcher.smartSearch = false` (Opt-in,
+siehe „Smarte Suche“), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System
@@ -215,8 +216,8 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 | `launcher_apps` | Apps des Startmenüs: `shell:AppsFolder` (`SHGetKnownFolderItem(FOLDERID_AppsFolder)` → `BHID_EnumItems`), je Eintrag `id` = Parsing-Name (AUMID oder Pfad unter einem bekannten Ordner) und Anzeigename. Ohne Deinstaller, Handbücher, Weblinks (`rice_core::launcher::is_listed`), gleiche Namen nur einmal. `launches` aus `configDir\launcher.json`. Dauert bis ~1 s; die Liste ist zugleich die Whitelist für die beiden folgenden Commands. |
 | `launcher_icon { id }` | Icon wie im Startmenü (`IShellItemImageFactory`, 48 px) als PNG-Data-URL, `null` ohne Icon; pro Sitzung zwischengespeichert. Nur ids der letzten Liste, sonst `not_found`. |
 | `launcher_launch { id }` | Startet `shell:AppsFolder\<id>` per `ShellExecuteExW` (ohne Fehlerdialog, `AllowSetForegroundWindow`) und zählt den Start in `launcher.json`. Nur ids der letzten Liste, sonst `not_found` – so kann die Island keine beliebigen Pfade oder URIs öffnen. |
-| `smart_status` | Smarte Suche (siehe „Smarte Suche (Emberwick)“): `not_installed` ohne Registry-Eintrag, sonst `index.list` und `runtime.status` der Laufzeit → freigegebene Ordner und das erste `problem` der Module `embed`, `index` (und `photos`, wenn ein Fotoordner dabei ist); antwortet die Laufzeit nicht: `unreachable`. |
-| `smart_search { query }` | `[]` unter 3 Zeichen oder ohne Emberwick. Sonst `index.search` mit `kind: ["note","photo"]`, `k: 3`, `mode: "semantic"`; Notizen ab Kosinus 0,35, Fotos ab 0,10 (`rice_core::smart`). Fehlen die Modelle oder sind sie aus (`-32001`/`-32002`/`-32008`), dieselbe Anfrage mit `mode: "keyword"`. Bis 8 s (erstes Laden der Modelle). Die Pfade der Ergebnisse sind die Whitelist der beiden folgenden Commands. |
+| `smart_status` | Smarte Suche (siehe „Smarte Suche (Emberwick)“): `off`, solange `launcher.smartSearch` aus ist (ohne Emberwick anzusprechen), `not_installed` ohne Registry-Eintrag, sonst `index.list` und `runtime.status` der Laufzeit → freigegebene Ordner und das erste `problem` der Module `embed`, `index` (und `photos`, wenn ein Fotoordner dabei ist); antwortet die Laufzeit nicht: `unreachable`. |
+| `smart_search { query }` | `[]` bei ausgeschalteter Einstellung, unter 3 Zeichen oder ohne Emberwick. Sonst `index.search` mit `kind: ["note","photo"]`, `k: 3`, `mode: "semantic"`; Notizen ab Kosinus 0,35, Fotos ab 0,10 (`rice_core::smart`). Fehlen die Modelle oder sind sie aus (`-32001`/`-32002`/`-32008`), dieselbe Anfrage mit `mode: "keyword"`. Bis 8 s (erstes Laden der Modelle). Die Pfade der Ergebnisse sind die Whitelist der beiden folgenden Commands. |
 | `smart_open { path }` | Öffnet ein Ergebnis per `ShellExecuteW` mit seiner Standard-App. Nur Pfade aus Ergebnissen dieser Sitzung, sonst `not_found`. |
 | `smart_thumbnail { path }` | Miniatur aus dem Cache von Windows (`IShellItemImageFactory`, `SIIGBF_THUMBNAILONLY`, 96 px) als PNG-Data-URL, `null` ohne Miniatur; pro Sitzung zwischengespeichert. Whitelist wie `smart_open`. |
 | `smart_add_folder { kind, title }` | Ordnerauswahl von Windows (`IFileOpenDialog`, `FOS_PICKFOLDERS`, Titel aus dem Frontend, Besitzer = Einstellungsfenster), dann `index.add_folder { path, kind }`: Emberwick fragt im eigenen Dialog (vorher `AllowSetForegroundWindow` für die Laufzeit), höchstens 2 min. `null` bei abgebrochener Auswahl, sonst der Ordner aus `index.list`. Fehler: `-32010` → `access_denied`, `-32011` → `timeout`, `-32012`/`-32008` → `not_supported`, `-32602`/`-32003` → `invalid_args`. |
@@ -452,7 +453,10 @@ keinen eigenen Index und lädt keine Modelle; ohne Emberwick findet der App-Star
 - **Freigaben:** Emberwick liest nur Ordner, die der Nutzer rice freigegeben hat; eine Freigabe gehört dem Namen
   `rice` zusammen mit dem Ordner von `rice.exe` (eine Entwicklungsversion braucht also eigene). Die Zustimmung holt
   Emberwick selbst ein, rice zeigt nur die Ordnerauswahl.
-- **Einstellung** `launcher.smartSearch` (Standard `true`) wertet nur das Frontend aus.
+- **Opt-in:** `launcher.smartSearch` (Standard `false`, Einstellungen › Schnellsuche › „Mit Emberwick verbinden“).
+  Solange sie aus ist, spricht kein Command Emberwick an, nicht einmal seinen Registry-Schlüssel: `smart_status`
+  meldet `off`, `smart_search` liefert `[]`, Freigeben und Beenden einer Freigabe antworten `not_supported`. Das
+  Backend prüft das selbst (`BackendSettings::smart_search`), nicht nur die Oberfläche.
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 

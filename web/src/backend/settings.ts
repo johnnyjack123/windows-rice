@@ -40,7 +40,7 @@ export const DEFAULT_SETTINGS: Settings = {
     reminderLead: 10,
   },
   launcher: {
-    smartSearch: true,
+    smartSearch: false,
   },
   clipboard: {
     history: true,

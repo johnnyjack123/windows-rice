@@ -998,6 +998,8 @@ pub struct SmartFolder {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SmartState {
+    /// The user has not connected Emberwick (`launcher.smartSearch` off).
+    Off,
     NotInstalled,
     Unreachable,
     Ready,

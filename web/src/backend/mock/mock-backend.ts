@@ -271,6 +271,9 @@ export class MockBackend implements Transport {
       console.info(`[mock] launch ${app.name}`);
     },
     smart_status: async () => {
+      if (!this.smartConnected()) {
+        return { state: 'off', folders: [], problem: null };
+      }
       await sleep(120);
       return this.smartInstalled
         ? { state: 'ready', folders: this.smartFolders.map((folder) => ({ ...folder, content: [...folder.content] })), problem: null }
@@ -278,7 +281,7 @@ export class MockBackend implements Transport {
     },
     smart_search: async ({ query }) => {
       const words = query.trim().toLowerCase().split(/\s+/).filter((word) => word.length >= 3);
-      if (!this.smartInstalled || words.length === 0) {
+      if (!this.smartConnected() || !this.smartInstalled || words.length === 0) {
         return [];
       }
       // Meaning is simulated by keyword lists; the delay is that of loaded models.
@@ -296,7 +299,7 @@ export class MockBackend implements Transport {
       return (SMART_CORPUS.find((e) => e.path === path) ?? fail('not_found', `no result ${path}`)).preview ?? null;
     },
     smart_add_folder: async ({ kind }) => {
-      if (!this.smartInstalled) {
+      if (!this.smartConnected() || !this.smartInstalled) {
         fail('not_supported', 'Emberwick is not installed');
       }
       // Picker and consent dialog take a moment; the second folder of a kind is declined, to show that state.
@@ -317,6 +320,9 @@ export class MockBackend implements Transport {
       return folder;
     },
     smart_remove_folder: ({ index, kind }) => {
+      if (!this.smartConnected()) {
+        fail('not_supported', 'smart search is switched off');
+      }
       this.smartFolders = this.smartFolders
         .map((folder) => (folder.index === index ? { ...folder, content: folder.content.filter((c) => c !== kind) } : folder))
         .filter((folder) => folder.content.length > 0);
@@ -789,6 +795,11 @@ export class MockBackend implements Transport {
 
   private recording(): boolean {
     return resolveSettings(this.settings).clipboard.history;
+  }
+
+  /** Whether the user connected Emberwick (opt-in), as the real backend checks. */
+  private smartConnected(): boolean {
+    return resolveSettings(this.settings).launcher.smartSearch;
   }
 
   private clipEntries(): ClipEntry[] {

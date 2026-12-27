@@ -2,8 +2,10 @@
 //! Emberwick Runtime (docs/BACKEND.md, "Smarte Suche"). rice keeps no index of
 //! its own; Emberwick reads only folders the user shared with rice.
 //!
-//! Only paths from recent results can be opened or asked for a thumbnail, so
-//! the island can never make rice open an arbitrary path.
+//! Opt-in: while `launcher.smartSearch` is off, no command contacts Emberwick
+//! (not even its registry key). Only paths from recent results can be opened
+//! or asked for a thumbnail, so the island can never make rice open an
+//! arbitrary path.
 
 use crate::blocking::blocking;
 use crate::settings_window;
@@ -52,8 +54,24 @@ fn backend_error(error: Error) -> BackendError {
     }
 }
 
+/// Whether the user connected Emberwick (`launcher.smartSearch`).
+fn connected(app: &AppHandle) -> bool {
+    app.state::<AppState>().settings.locked().smart_search
+}
+
+fn require_connected(app: &AppHandle) -> BackendResult<()> {
+    if connected(app) {
+        Ok(())
+    } else {
+        Err(BackendError::not_supported("smart search is switched off"))
+    }
+}
+
 /// `smart_status`.
-pub async fn status() -> BackendResult<SmartStatus> {
+pub async fn status(app: &AppHandle) -> BackendResult<SmartStatus> {
+    if !connected(app) {
+        return Ok(SmartStatus { state: SmartState::Off, folders: Vec::new(), problem: None });
+    }
     blocking(|| Ok(read_status())).await
 }
 
@@ -80,9 +98,9 @@ fn read_status() -> SmartStatus {
     }
 }
 
-/// `smart_search`: [] for short queries and without Emberwick.
+/// `smart_search`: [] when switched off, for short queries and without Emberwick.
 pub async fn search(app: &AppHandle, query: String) -> BackendResult<Vec<SmartResult>> {
-    let Some(query) = smart::usable_query(&query) else {
+    let Some(query) = smart::usable_query(&query).filter(|_| connected(app)) else {
         return Ok(Vec::new());
     };
     if !emberwick::installed() {
@@ -147,6 +165,7 @@ pub async fn thumbnail(app: &AppHandle, path: String) -> BackendResult<Option<St
 
 /// `smart_add_folder`: picker, then Emberwick's consent; `None` when the picker was cancelled.
 pub async fn add_folder(app: &AppHandle, kind: SmartContent, title: String) -> BackendResult<Option<SmartFolder>> {
+    require_connected(app)?;
     if !emberwick::installed() {
         return Err(BackendError::not_supported("Emberwick is not installed"));
     }
@@ -174,7 +193,8 @@ pub async fn add_folder(app: &AppHandle, kind: SmartContent, title: String) -> B
 }
 
 /// `smart_remove_folder`.
-pub async fn remove_folder(index: String, kind: SmartContent) -> BackendResult<()> {
+pub async fn remove_folder(app: &AppHandle, index: String, kind: SmartContent) -> BackendResult<()> {
+    require_connected(app)?;
     if !emberwick::installed() {
         return Err(BackendError::not_supported("Emberwick is not installed"));
     }
