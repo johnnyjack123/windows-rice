@@ -19,6 +19,7 @@ mod clipboard;
 mod commands;
 mod config;
 mod display;
+mod files;
 mod hotkey;
 mod ipc;
 mod island;
@@ -156,6 +157,7 @@ fn setup(app: &AppHandle) -> Result<(), Box<dyn std::error::Error>> {
         launcher: launcher::Launcher::default(),
         clipboard: clipboard::Clipboard::default(),
         smart: smart::Smart::default(),
+        files: files::Files::default(),
         calendar: calendars,
         owner,
         watchers: Mutex::new(Vec::new()),

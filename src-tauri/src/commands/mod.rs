@@ -8,6 +8,7 @@ mod calendar;
 mod clipboard;
 mod connectivity;
 mod devices;
+mod files;
 mod island;
 mod notifications;
 mod smart;
@@ -62,6 +63,8 @@ commands![
     smart::smart_thumbnail,
     smart::smart_add_folder,
     smart::smart_remove_folder,
+    files::files_search,
+    files::files_open,
     devices::media_get,
     devices::media_control,
     devices::media_seek,

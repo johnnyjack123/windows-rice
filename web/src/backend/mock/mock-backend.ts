@@ -13,7 +13,7 @@ import { Emitter, type InvokeArgs, type Transport } from '../transport';
 import { applyPatch, resolveSettings } from '../settings';
 import { WALLPAPERS } from './art';
 import {
-  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, CLIP_POOL, CLIPBOARD, DEVICES, eventsOfDay, type MockClip, SCREENSHOTS, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
+  AGENT_REQUESTS, AGENT_STATUS, CALENDARS, CLIP_POOL, CLIPBOARD, DEVICES, eventsOfDay, FILE_CORPUS, type MockClip, SCREENSHOTS, INITIAL_NOTIFICATIONS, initialTasks, LAUNCHER_APPS, NETWORKS, NOTIFICATION_POOL,
   PROCESSES, SMART_CORPUS, SMART_FOLDERS, SYSTEM_FONTS, TRACKS, dayStart,
 } from './data';
 
@@ -326,6 +326,20 @@ export class MockBackend implements Transport {
       this.smartFolders = this.smartFolders
         .map((folder) => (folder.index === index ? { ...folder, content: folder.content.filter((c) => c !== kind) } : folder))
         .filter((folder) => folder.content.length > 0);
+    },
+    files_search: async ({ query }) => {
+      const words = query.trim().toLowerCase().split(/[\s"'*(),[\]]+/).filter(Boolean);
+      if (!resolveSettings(this.settings).launcher.files || query.trim().length < 3 || words.length === 0) {
+        return [];
+      }
+      // Prefix match on the words of the name, as Windows Search does; its answer is quick.
+      await sleep(40);
+      const nameWords = (name: string): string[] => name.toLowerCase().split(/[\s._\-–]+/);
+      return FILE_CORPUS.filter((file) => words.every((word) => nameWords(file.name).some((part) => part.startsWith(word)))).slice(0, 8);
+    },
+    files_open: ({ path }) => {
+      const file = FILE_CORPUS.find((f) => f.path === path) ?? fail('not_found', `no result ${path}`);
+      console.info(`[mock] open ${file.name}`);
     },
     clipboard_list: () => this.clipEntries(),
     clipboard_preview: async ({ id }) => {

@@ -2,7 +2,7 @@
  * Seed data of the simulated backend. Content (titles, names) is data, not
  * UI text, and therefore not translated.
  */
-import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ClipEntry, LauncherApp, ProcessInfo, SmartFolder, SmartResult, Task, WifiNetwork } from '../contract';
+import type { AgentRequest, AgentStatus, BluetoothDevice, Calendar, CalendarEvent, ClipEntry, FileResult, LauncherApp, ProcessInfo, SmartFolder, SmartResult, Task, WifiNetwork } from '../contract';
 import { appIcon, COVERS, WALLPAPERS } from './art';
 
 /** A simulated track. */
@@ -231,6 +231,17 @@ export const SMART_CORPUS: Array<SmartResult & { words: string; preview?: string
     heading: null, snippet: null, taken: null, preview: WALLPAPERS[3]?.url,
     words: 'katze kater tier haustier',
   },
+];
+
+/** Files and folders the simulated Windows Search index knows, newest first. The first duplicates an Emberwick note. */
+export const FILE_CORPUS: FileResult[] = [
+  { kind: 'file', path: 'C:\\Users\\me\\Documents\\Tresor\\Rezepte\\Brot.md', name: 'Brot.md', location: 'Dokumente › Tresor › Rezepte', modified: '2026-12-20T09:12:00.000+01:00' },
+  { kind: 'file', path: 'C:\\Users\\me\\Documents\\Steuer\\Rechnung Handwerker.pdf', name: 'Rechnung Handwerker.pdf', location: 'Dokumente › Steuer', modified: '2026-12-18T16:40:00.000+01:00' },
+  { kind: 'folder', path: 'C:\\Users\\me\\Pictures\\Norwegen 2027', name: 'Norwegen 2027', location: 'Bilder', modified: '2026-11-30T20:05:00.000+01:00' },
+  { kind: 'file', path: 'C:\\Users\\me\\Documents\\Reisen\\Norwegen Packliste.docx', name: 'Norwegen Packliste.docx', location: 'Dokumente › Reisen', modified: '2026-11-02T11:20:00.000+01:00' },
+  { kind: 'file', path: 'C:\\Users\\me\\Downloads\\Brotbackautomat Anleitung.pdf', name: 'Brotbackautomat Anleitung.pdf', location: 'Downloads', modified: '2026-09-14T08:03:00.000+02:00' },
+  { kind: 'folder', path: 'C:\\Users\\me\\Documents\\Steuer', name: 'Steuer', location: 'Dokumente', modified: '2026-08-01T10:00:00.000+02:00' },
+  { kind: 'file', path: 'D:\\Projekte\\rice\\Ideen Schnellsuche.md', name: 'Ideen Schnellsuche.md', location: 'D: › Projekte › rice', modified: null },
 ];
 
 /** Folders shared with rice at start of the simulated smart search. */

@@ -78,14 +78,16 @@ export const en: Messages = {
 
   launcher: {
     label: 'Quick search',
-    placeholder: 'Search apps and commands',
-    placeholderSmart: 'Search apps, commands, notes and photos',
+    /** Placeholder of the field, naming what the quick search finds with the user's sources. */
+    placeholder: (files: boolean, smart: boolean): string =>
+      smart ? (files ? 'Search apps, files, notes and photos' : 'Search apps, commands, notes and photos') : files ? 'Search apps, commands and files' : 'Search apps and commands',
     results: 'Results',
     noResults: 'Nothing found',
     open: 'Open',
     run: 'Run',
     failed: (name: string) => `“${name}” could not be started.`,
     failedOpen: (name: string) => `“${name}” could not be opened.`,
+    files: 'Files',
     notes: 'Notes',
     photos: 'Photos',
     searching: 'Searching …',
@@ -569,9 +571,14 @@ export const en: Messages = {
       conflict: 'Both actions have the same keys. Only one of them works.',
     },
     launcher: {
+      files: 'Files by name',
+      filesIntro:
+        'Finds files and folders whose names match what you type, through the Windows search index – the same ones Start menu search finds. Stays on this computer; rice contacts no other program for it.',
+      filesOn: 'Find files and folders',
+      filesHint: 'Hidden files, program folders and shortcuts stay out. Without Windows Search, simply no files appear.',
       smart: 'Notes and photos',
       smartIntro:
-        'Also finds notes and photos by what they mean, like “bread with sourdough” or “mountains in summer”. Emberwick does that, a separate program for local AI: it runs only on this computer and reads only folders you share with rice. Quick search always finds apps and commands itself.',
+        'Also finds notes and photos by what they mean, like “bread with sourdough” or “mountains in summer”. Emberwick does that, a separate program for local AI: it runs only on this computer and reads only folders you share with rice. Quick search finds apps, commands and file names itself.',
       connect: 'Connect Emberwick',
       connectHint: 'Off: rice does not contact Emberwick.',
       repo: 'Emberwick on GitHub',
@@ -770,6 +777,6 @@ export const en: Messages = {
     fields: 'Form',
     pomodoro: 'Pomodoro',
     clipboard: 'Clipboard',
-    quickSearch: 'Quick search · notes and photos',
+    quickSearch: 'Quick search · files, notes and photos',
   },
 };

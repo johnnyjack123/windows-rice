@@ -184,6 +184,8 @@ export interface Settings {
   launcher: {
     /** Also find notes and photos through Emberwick's semantic search (opt-in: rice contacts Emberwick only while true). */
     smartSearch: boolean;
+    /** Also find files and folders by name, from Windows' own search index (local, contacts no other program). */
+    files: boolean;
   };
   clipboard: {
     /** Record what is copied; switching it off forgets the history. */
@@ -543,6 +545,19 @@ export interface SmartStatus {
   problem: string | null;
 }
 
+/** A file or folder the quick search found by name (Windows Search index). */
+export interface FileResult {
+  kind: 'file' | 'folder';
+  /** Real path; the only thing `files_open` accepts. */
+  path: string;
+  /** Name as Explorer shows it (a folder "Dokumente" rather than "Documents"). */
+  name: string;
+  /** Parent folder as Explorer names it, relative to the user's profile, "›"-separated ("Dokumente › Steuer"); "" directly in it. */
+  location: string;
+  /** Last change (ISO 8601 with offset); null if unknown. */
+  modified: string | null;
+}
+
 /** What a clipboard entry holds. */
 export type ClipKind = 'text' | 'image' | 'files';
 
@@ -707,6 +722,10 @@ export interface Commands {
   smart_add_folder: { args: { kind: SmartContent; title: string }; result: SmartFolder | null };
   /** Stops sharing a folder (for one kind); Emberwick deletes its index once nobody uses it. */
   smart_remove_folder: { args: { index: string; kind: SmartContent }; result: void };
+  /** Files and folders whose names contain words starting with the query's words, newest first, up to 8; [] while `launcher.files` is false, under 3 characters or without Windows Search. */
+  files_search: { args: { query: string }; result: FileResult[] };
+  /** Opens a file of a recent `files_search` with its default app (a folder in Explorer); `not_found` for any other path. */
+  files_open: { args: { path: string }; result: void };
 
   /** The clipboard history, newest first. Empty while `clipboard.history` is off. */
   clipboard_list: { args: void; result: ClipEntry[] };

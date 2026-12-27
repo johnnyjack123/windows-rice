@@ -4,6 +4,7 @@
   import { useBackend } from '$backend/index';
   import { errorCode } from '$backend/transport';
   import { i18n } from '$i18n/i18n.svelte';
+  import FileSearchCard from '../FileSearchCard.svelte';
   import SmartSearchCard, { type SmartMessage } from '../SmartSearchCard.svelte';
 
   /** Emberwick's home: the link in the card and in the "not installed" state. */
@@ -14,6 +15,7 @@
   const backend = useBackend();
   const s = $derived(i18n.m.settings.launcher);
   const enabled = $derived(backend.settings.value.launcher.smartSearch);
+  const filesEnabled = $derived(backend.settings.value.launcher.files);
   let status = $state<SmartStatus | null>(null);
   let sharing = $state<SmartContent | null>(null);
   let message = $state<SmartMessage | null>(null);
@@ -98,6 +100,7 @@
 
 <div class="settings-page">
   <h1 class="settings-title">{i18n.m.settings.nav.launcher}</h1>
+  <FileSearchCard enabled={filesEnabled} ontoggle={(on) => void backend.settings.patch({ launcher: { files: on } })} />
   <SmartSearchCard
     {enabled}
     {status}

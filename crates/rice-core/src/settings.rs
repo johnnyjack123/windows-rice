@@ -29,6 +29,8 @@ pub struct BackendSettings {
     pub clipboard_history: bool,
     /// The user connected Emberwick (opt-in): only then rice talks to it.
     pub smart_search: bool,
+    /// Find files and folders by name in the quick search (Windows Search index).
+    pub file_search: bool,
 }
 
 impl Default for BackendSettings {
@@ -42,6 +44,7 @@ impl Default for BackendSettings {
             hide_windows_banners: true,
             clipboard_history: true,
             smart_search: false,
+            file_search: true,
         }
     }
 }
@@ -83,7 +86,8 @@ impl BackendSettings {
             .unwrap_or(defaults.hide_windows_banners);
         let clipboard_history = stored["clipboard"]["history"].as_bool().unwrap_or(defaults.clipboard_history);
         let smart_search = stored["launcher"]["smartSearch"].as_bool().unwrap_or(defaults.smart_search);
-        Self { monitor, offset_top, hotkey, launcher_hotkey, locale, hide_windows_banners, clipboard_history, smart_search }
+        let file_search = stored["launcher"]["files"].as_bool().unwrap_or(defaults.file_search);
+        Self { monitor, offset_top, hotkey, launcher_hotkey, locale, hide_windows_banners, clipboard_history, smart_search, file_search }
     }
 }
 
@@ -105,10 +109,11 @@ mod tests {
             "island": { "monitor": 1, "offsetTop": 24, "hotkey": "Ctrl+Alt+I", "launcherHotkey": " " },
             "notifications": { "hideWindowsBanners": false },
             "clipboard": { "history": false },
-            "launcher": { "smartSearch": true },
+            "launcher": { "smartSearch": true, "files": false },
         }));
         assert!(!s.clipboard_history);
         assert!(s.smart_search);
+        assert!(!s.file_search);
         assert_eq!(s.monitor, MonitorSelection::Index(1));
         assert_eq!(s.offset_top, 24.0);
         assert_eq!(s.hotkey, "Ctrl+Alt+I");

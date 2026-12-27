@@ -197,7 +197,7 @@ Was das Backend aus den Einstellungen selbst braucht (mit diesen Defaults, falls
 `island.monitor = "primary"`, `island.offsetTop = 10`, `island.hotkey = "Super+Alt+Space"`,
 `island.launcherHotkey = "Alt+Space"` (leerer Text bleibt leer = abgeschaltet), `island.hotkeyEnabled = true`,
 `island.launcherHotkeyEnabled = true` (`false` → das Kürzel gilt als leer), `launcher.smartSearch = false` (Opt-in,
-siehe „Smarte Suche“), `locale = "auto"`,
+siehe „Smarte Suche“), `launcher.files = true` (siehe „Dateien nach Namen“), `locale = "auto"`,
 `notifications.hideWindowsBanners = true` (siehe Mitteilungen).
 
 ### System
@@ -222,6 +222,8 @@ siehe „Smarte Suche“), `locale = "auto"`,
 | `smart_thumbnail { path }` | Miniatur aus dem Cache von Windows (`IShellItemImageFactory`, `SIIGBF_THUMBNAILONLY`, 96 px) als PNG-Data-URL, `null` ohne Miniatur; pro Sitzung zwischengespeichert. Whitelist wie `smart_open`. |
 | `smart_add_folder { kind, title }` | Ordnerauswahl von Windows (`IFileOpenDialog`, `FOS_PICKFOLDERS`, Titel aus dem Frontend, Besitzer = Einstellungsfenster), dann `index.add_folder { path, kind }`: Emberwick fragt im eigenen Dialog (vorher `AllowSetForegroundWindow` für die Laufzeit), höchstens 2 min. `null` bei abgebrochener Auswahl, sonst der Ordner aus `index.list`. Fehler: `-32010` → `access_denied`, `-32011` → `timeout`, `-32012`/`-32008` → `not_supported`, `-32602`/`-32003` → `invalid_args`. |
 | `smart_remove_folder { index, kind }` | `index.remove` für diese Art; Emberwick löscht den Index, wenn ihn niemand mehr nutzt. |
+| `files_search { query }` | Dateien und Ordner nach Namen (siehe „Dateien nach Namen“): `[]` bei `launcher.files = false`, unter 3 Zeichen oder ohne Windows-Suche. Bis 8 Treffer, neueste zuerst; die Pfade sind die Whitelist für `files_open`. |
+| `files_open { path }` | Öffnet einen Treffer per `ShellExecuteW` mit seiner Standard-App, einen Ordner im Explorer. Nur Pfade aus Ergebnissen dieser Sitzung, sonst `not_found`. |
 | `island_occlusion` | Aktueller `Occlusion`-Zustand. |
 | `window_open_settings { page? }` | Siehe §3.2. |
 | `shell_open { target }` | **Whitelist:** `ms-settings:`-URIs, `https://`-URLs und Pfade innerhalb von `configDir`. Alles andere → `invalid_args`. Öffnen per `ShellExecuteW`. |
@@ -457,6 +459,28 @@ keinen eigenen Index und lädt keine Modelle; ohne Emberwick findet der App-Star
   Solange sie aus ist, spricht kein Command Emberwick an, nicht einmal seinen Registry-Schlüssel: `smart_status`
   meldet `off`, `smart_search` liefert `[]`, Freigeben und Beenden einer Freigabe antworten `not_supported`. Das
   Backend prüft das selbst (`BackendSettings::smart_search`), nicht nur die Oberfläche.
+
+### Dateien nach Namen (Windows-Suche)
+
+Die Schnellsuche findet Dateien und Ordner nach ihrem Namen, aus dem Suchindex, den Windows ohnehin führt (dieselben
+Treffer wie die Suche im Startmenü). rice hält keinen eigenen Index und spricht kein anderes Programm an.
+
+- **Abfrage** (`rice_win::winsearch`): OLE-DB-Provider der Windows-Suche („Search.CollatorDSO“, `IDBInitialize` →
+  `IDBCreateSession` → `ICommandText`), eine Sitzung pro Anfrage im MTA eines Blocking-Threads (~20–80 ms). SQL aus
+  `rice_core::files::sql`: `SELECT TOP 24 System.ItemUrl, System.ItemPathDisplay, System.FileAttributes,
+  System.DateModified FROM SystemIndex WHERE SCOPE='file:' AND CONTAINS(System.FileName, '"wort1*" AND "wort2*"')
+  ORDER BY System.DateModified DESC`. Anführungszeichen, `*`, Klammern und Kommas trennen Wörter, so kann keine Eingabe
+  den `CONTAINS`-Text verlassen; höchstens 8 Wörter zu je 64 Zeichen.
+- **Pfade:** `System.ItemUrl` (`file:C:/Users/…`, nicht prozentkodiert) ist der echte Pfad zum Öffnen;
+  `System.ItemPathDisplay` ist der Pfad, wie ihn der Explorer zeigt (`C:\Benutzer\…\Dokumente`), daraus kommen Name
+  und Ort, solange er gleich viele Teile hat. Der Ort ist der Elternordner, relativ zum Benutzerprofil
+  (`Dokumente › Steuer`), sonst ab dem Laufwerk.
+- **Ausgelassen** (`rice_core::files::listed`): versteckte und Systemdateien, Pfade mit einem Teil, der mit „.“ beginnt
+  (`.obsidian`, `.git`), `AppData` und Startmenüs, Verknüpfungen (`.lnk`, `.url`; Apps kommen aus dem Startmenü).
+- **Ohne Windows-Suche** (Dienst `WSearch` aus oder fehlt) schlägt das Öffnen des Providers fehl: keine Treffer, nur
+  ein Debug-Log.
+- **Schalter:** `launcher.files` (Standard `true`, Einstellungen › Schnellsuche › „Dateien nach Namen“); das Backend
+  prüft ihn selbst (`BackendSettings::file_search`).
 
 ### Kalender und Aufgaben (CalDAV, Nextcloud)
 

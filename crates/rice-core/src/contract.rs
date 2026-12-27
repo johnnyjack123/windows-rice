@@ -1014,13 +1014,29 @@ pub struct SmartStatus {
     pub problem: Option<String>,
 }
 
-/// `smart_search`.
+/// A file or folder found by name (Windows Search index).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileResult {
+    /// "file" or "folder".
+    pub kind: &'static str,
+    /// Real path; the only thing `files_open` accepts.
+    pub path: String,
+    /// Name as Explorer shows it.
+    pub name: String,
+    /// Parent folder as Explorer names it, relative to the user's profile ("Dokumente › Steuer").
+    pub location: String,
+    /// Last change (ISO 8601 with the local offset); null if unknown.
+    pub modified: Option<String>,
+}
+
+/// `smart_search`, `files_search`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct QueryArgs {
     pub query: String,
 }
 
-/// `smart_open`, `smart_thumbnail`.
+/// `smart_open`, `smart_thumbnail`, `files_open`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PathArgs {
     pub path: String,

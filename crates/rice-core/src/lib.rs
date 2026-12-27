@@ -11,6 +11,7 @@ pub mod contract;
 pub mod devices;
 pub mod edge;
 pub mod error;
+pub mod files;
 pub mod geometry;
 pub mod launcher;
 pub mod media;
