@@ -329,7 +329,7 @@ Bedeutung nie nur über Farbe.
 | `agentStatus` | Inhalt × 34 | Kleines Maskottchen, „Claude Code ist fertig“ bzw. „wartet auf dich“, Projekt |
 | `alarm` / `timerDone` / `pomodoroDone` | 392 × Inhalt | Wackelnde Glocke, Uhrzeit bzw. Name, Schlummern/+1 Min und Ausschalten/Stopp; beim Pomodoro „Pause starten“/„Fokus starten“ und Beenden |
 | `panel` | 800 × 556 | Kontrollzentrum |
-| `launcher` | 464 × Inhalt | App-Starter (§14.6): Suchfeld, bis zu 7 Treffer |
+| `launcher` | 464 × Inhalt | Schnellsuche (§14.6): Suchfeld, bis zu 7 Treffer; mit Emberwick darunter Notizen und Fotos |
 
 ### 14.2 Arbitrierung
 
@@ -365,7 +365,7 @@ verloren, wenn mehrere gleichzeitig fällig werden.
 | Maus oben mittig gegen die Kante drücken | kommt zurück, bis die Maus den Bereich verlässt |
 | Kurzlebiges Ereignis (Mitteilung, OSD, Laden, Termin, Screenshot) | blendet für seine Dauer ein (abschaltbar) |
 | Vollbild-App | versteckt, nur Wecker und abgelaufene Timer kommen durch |
-| Kontrollzentrum oder App-Starter offen | immer sichtbar |
+| Kontrollzentrum oder Schnellsuche offen | immer sichtbar |
 
 Versteckt ist die Island vollständig durchklickbar.
 
@@ -378,13 +378,13 @@ Versteckt ist die Island vollständig durchklickbar.
 | Klick | Kontrollzentrum (Bereich der Aktivität) |
 | Mausrad | Lautstärke ± 4 % mit OSD (abschaltbar) |
 | Enter / Leertaste (fokussiert), globales Tastenkürzel | Kontrollzentrum umschalten |
-| Tastenkürzel des App-Starters (Standard Alt+Leertaste), Lupe im Kopf des Kontrollzentrums | App-Starter öffnen |
+| Tastenkürzel der Schnellsuche (Standard Alt+Leertaste, abschaltbar), Lupe im Kopf des Kontrollzentrums | Schnellsuche öffnen |
 | Esc, Klick daneben, Fokusverlust | schließen |
 | Klick auf Bubble | Kontrollzentrum mit dem Bereich dieser Aktivität (Schnellaktionen in der Vorschau wirken direkt) |
 
 ### 14.5 Kontrollzentrum
 
-Kopf: große Uhr + Datum · Akku, App-Starter, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
+Kopf: große Uhr + Datum · Akku, Schnellsuche, Kacheln bearbeiten (öffnet Einstellungen), Einstellungen, Energie-Menü (Sperren,
 Energie sparen, Abmelden, Neu starten, Herunterfahren).
 Links: große und kleine Kacheln (konfigurierbar), Lautstärke, Helligkeit, Medienkarte. Kacheln mit Details haben zwei
 Zonen: **Icon schaltet, Text öffnet** die Detailseite. Was dort zu frickelig wird, öffnet die Windows-Einstellungen.
@@ -401,7 +401,7 @@ und **Screenshots** (Raster aus zwei Spalten, 16 : 10, Zeit darunter; antippen k
 Screenshots und einzelne Dateien lassen sich herausziehen (Zeiger „grab“, ab 6 px Weg startet das Drag & Drop von
 Windows).
 
-### 14.6 App-Starter
+### 14.6 Schnellsuche (App-Starter)
 
 Die Island selbst wird zum Suchfeld – kein eigenes Fenster, kein Panel: Sie behält ihr Material und ihre Textfarben
 (`--color-on-island`), Radius wie Live-Aktivitäten. Oben das Suchfeld (Lupe auf der Achse der App-Icons, Eingabe in
@@ -419,6 +419,15 @@ getönte Fläche, konzentrisch zur Form. Die Höhe folgt der Trefferzahl als Fed
 - Tastatur: ↑/↓ bzw. Tab wählen, Enter startet, Esc schließt. Maus: Überfahren wählt, Klick startet.
 - Beim Start einer App schließt die Island, ohne die Tastatur an das vorige Fenster zurückzugeben – die App übernimmt
   sie. Startet sie nicht, öffnet der Starter wieder mit einer Fehlerzeile.
+- **Notizen und Fotos** (nur wenn der Nutzer Emberwick verbunden hat, Einstellungen › Schnellsuche): ab 3 Zeichen und
+  keiner Timer-Eingabe zeigt die Liste von Anfang an höchstens 4 Apps und Befehle; 250 ms nach dem letzten Tastendruck
+  fragt rice Emberwick. Die Treffer kommen nur **darunter** dazu, nie dazwischen: Gruppe „Notizen“ (bis 2 Zeilen:
+  Symbol auf getönter Fläche, Titel, darunter in `--type-caption` Ordner › Überschrift · Ausschnitt) und Gruppe
+  „Fotos“ (eine Reihe aus bis zu 3 Miniaturen, `--launcher-thumb-aspect`, Radius konzentrisch, darunter Aufnahmedatum
+  oder Dateiname). Gruppentitel leise in `--type-caption`. Braucht die Suche länger als 300 ms, steht dort „Sucht …“,
+  ab 1,5 s „Emberwick startet …“ (Modelle laden). Antwortet Emberwick nicht, eine gedämpfte Hinweiszeile pro Besuch,
+  Enter öffnet Einstellungen › Schnellsuche. ↑/↓ gehen durch alle Zeilen (Fotos in Lesereihenfolge), Tab springt zur
+  nächsten Gruppe.
 
 ---
 

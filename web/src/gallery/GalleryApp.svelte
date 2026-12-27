@@ -23,6 +23,8 @@
   import Tabs from '$ui/Tabs.svelte';
   import Tile from '$ui/Tile.svelte';
   import Mascot from '$island/mascot/Mascot.svelte';
+  import SmartSearchCard from '$settings/SmartSearchCard.svelte';
+  import type { SmartFolder } from '$backend/contract';
 
   interface Props {
     backend: Backend;
@@ -40,6 +42,13 @@
   const g = $derived(i18n.m.gallery);
   const m = $derived(i18n.m);
   const columns = $derived(engine.themes.flatMap((t) => t.schemes.map((scheme) => ({ theme: t, scheme }))));
+  /** Shared folders in every state the smart search card shows (data, not UI text). */
+  const SMART_FOLDERS: SmartFolder[] = [
+    { index: 'a', path: 'C:\\Users\\me\\Documents\\Tresor', content: ['notes'], state: 'ready', notes: 1834, photos: null },
+    { index: 'b', path: 'C:\\Users\\me\\Pictures', content: ['photos'], state: 'syncing', notes: null, photos: 4211 },
+    { index: 'c', path: 'D:\\Archiv\\Reisen 2019 bis 2024 mit einem sehr langen Ordnernamen', content: ['notes', 'photos'], state: 'pending', notes: 1, photos: 1530 },
+  ];
+  const smartNoop = { ontoggle: () => {}, onretry: () => {}, onshare: () => {}, onconfirm: () => {}, onremove: () => {}, onrepo: () => {} };
   const samples = Array.from({ length: 32 }, (_, i) => 30 + Math.sin(i / 3) * 18 + Math.cos(i / 1.7) * 9);
 </script>
 
@@ -362,16 +371,101 @@
       </div>
 
       <div class="g-section">
+        <h3>{g.quickSearch}</h3>
+        <div class="g-stack">
+          <div class="g-island g-island--live g-island--fill">
+            <div class="view view--launcher">
+              <div class="launcher">
+                <label class="launcher__field">
+                  <Icon name="search" />
+                  <input value="berge im sommer" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholderSmart} />
+                </label>
+                <ul class="launcher__list" role="listbox" aria-label={m.launcher.results}>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <span class="launcher__glyph"><Icon name="timer" /></span>
+                    <span class="launcher__name truncate">{m.launcher.commands.pomodoroStart}</span>
+                    <span class="launcher__hint">{m.launcher.run}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__group" role="presentation">{m.launcher.notes}</li>
+                  <li class="launcher__row is-selected" role="option" aria-selected="true">
+                    <span class="launcher__glyph"><Icon name="description" /></span>
+                    <span class="launcher__text">
+                      <span class="launcher__name truncate">Norwegen 2027</span>
+                      <span class="launcher__sub truncate">Reisen › Route › Lofoten · Fähre ab Bodø am Morgen nehmen, dann über Reine nach Å</span>
+                    </span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <span class="launcher__glyph"><Icon name="description" /></span>
+                    <span class="launcher__name truncate">Wanderungen</span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__group" role="presentation">{m.launcher.photos}</li>
+                  <li class="launcher__photos" role="presentation">
+                    <div class="launcher__photo is-selected" role="option" aria-selected="true" aria-label={m.launcher.photo('IMG_2041.jpg', fmt.shortDate(new Date(2026, 7, 12)))}>
+                      <img class="launcher__thumb" src={WALLPAPERS[0]?.url} alt="" />
+                      <span class="launcher__caption truncate">{fmt.shortDate(new Date(2026, 7, 12))}</span>
+                    </div>
+                    <div class="launcher__photo" role="option" aria-selected="false" aria-label={m.launcher.photo('IMG_2107.jpg', null)}>
+                      <img class="launcher__thumb" src={WALLPAPERS[2]?.url} alt="" />
+                      <span class="launcher__caption truncate">IMG_2107.jpg</span>
+                    </div>
+                    <div class="launcher__photo" role="option" aria-selected="false" aria-label={m.launcher.photo('Kater.png', null)}>
+                      <span class="launcher__thumb launcher__thumb--empty"><Icon name="image" /></span>
+                      <span class="launcher__caption truncate">Kater.png</span>
+                    </div>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="g-island g-island--live g-island--fill">
+            <div class="view view--launcher">
+              <div class="launcher">
+                <label class="launcher__field">
+                  <Icon name="search" />
+                  <input value="rezept" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholderSmart} />
+                </label>
+                <p class="launcher__note is-error">{m.launcher.failedOpen('Sauerteigbrot')}</p>
+                <ul class="launcher__list" role="listbox" aria-label={m.launcher.results} aria-busy="true">
+                  <li class="launcher__group" role="presentation"><Icon name="progress_activity" class="spin ic--sm" />{m.launcher.warming}</li>
+                  <li class="launcher__row launcher__row--info is-selected" role="option" aria-selected="true">
+                    <span class="launcher__glyph"><Icon name="cloud_off" /></span>
+                    <span class="launcher__name truncate">{m.launcher.unavailable}</span>
+                    <span class="launcher__hint">{m.launcher.unavailableAction}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <SmartSearchCard enabled={false} status={null} sharing={null} message={null} confirming={null} {...smartNoop} />
+          <SmartSearchCard enabled status={null} sharing={null} message={null} confirming={null} {...smartNoop} />
+          <SmartSearchCard enabled status={{ state: 'not_installed', folders: [], problem: null }} sharing={null} message={null} confirming={null} {...smartNoop} />
+          <SmartSearchCard enabled status={{ state: 'unreachable', folders: [], problem: null }} sharing={null} message={null} confirming={null} {...smartNoop} />
+          <SmartSearchCard enabled status={{ state: 'ready', folders: [], problem: null }} sharing={null} message={{ text: m.settings.launcher.errors.declined, tone: 'info' }} confirming={null} {...smartNoop} />
+          <SmartSearchCard
+            enabled
+            status={{ state: 'ready', folders: SMART_FOLDERS, problem: 'Die Modelle für die Suche fehlen noch.' }}
+            sharing="photos"
+            message={{ text: m.settings.launcher.errors.invalid, tone: 'error' }}
+            confirming="c:photos"
+            {...smartNoop}
+          />
+        </div>
+      </div>
+
+      <div class="g-section">
         <h3>{g.fields}</h3>
         <div class="g-stack">
           <label class="field"><Icon name="add" /><input placeholder={m.tasks.newIn('Rice')} aria-label={m.tasks.newLabel} /></label>
           <div class="setting">
-            <div><div class="setting__label">{m.settings.island.launcherHotkey}</div></div>
+            <div><div class="setting__label">{m.settings.shortcuts.launcher}</div></div>
             <div class="setting__control">
-              <label class="field is-disabled"><input value="Alt+Space" disabled aria-label={m.settings.island.launcherHotkey} /></label>
-              <Switch checked={false} label={m.settings.island.launcherHotkeyOn} onchange={() => {}} />
+              <label class="field is-disabled"><input value="Alt+Space" disabled aria-label={m.settings.shortcuts.keys(m.settings.shortcuts.launcher)} /></label>
+              <Switch checked={false} label={m.settings.shortcuts.on(m.settings.shortcuts.launcher)} onchange={() => {}} />
             </div>
           </div>
+          <Banner tone="warning" icon="warning" title={m.settings.shortcuts.conflict} />
           <ColorInput value="#0a84ff" label={m.settings.editor.accent} oninput={() => {}} />
           <Banner tone="warning" icon="location_on" title={m.wifi.permissionTitle} body={m.wifi.permissionHint}>
             <button class="btn btn--tonal has-state">{m.wifi.permissionAction}</button>

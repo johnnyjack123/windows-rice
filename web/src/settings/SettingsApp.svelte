@@ -9,7 +9,9 @@
   import CalendarPage from './pages/CalendarPage.svelte';
   import IslandPage from './pages/IslandPage.svelte';
   import LanguagePage from './pages/LanguagePage.svelte';
+  import LauncherPage from './pages/LauncherPage.svelte';
   import PanelPage from './pages/PanelPage.svelte';
+  import ShortcutsPage from './pages/ShortcutsPage.svelte';
   import TimersPage from './pages/TimersPage.svelte';
 
   interface Props {
@@ -24,11 +26,13 @@
   // svelte-ignore state_referenced_locally
   provideEngine(props.engine);
 
-  type PageId = 'appearance' | 'island' | 'panel' | 'calendar' | 'timers' | 'agents' | 'language' | 'about';
+  type PageId = 'appearance' | 'island' | 'panel' | 'launcher' | 'shortcuts' | 'calendar' | 'timers' | 'agents' | 'language' | 'about';
   const PAGES: Array<{ id: PageId; icon: string }> = [
     { id: 'appearance', icon: 'palette' },
     { id: 'island', icon: 'pill' },
     { id: 'panel', icon: 'dashboard' },
+    { id: 'launcher', icon: 'search' },
+    { id: 'shortcuts', icon: 'keyboard' },
     { id: 'calendar', icon: 'calendar_month' },
     { id: 'timers', icon: 'alarm' },
     { id: 'agents', icon: 'terminal' },
@@ -84,6 +88,10 @@
         <IslandPage />
       {:else if page === 'panel'}
         <PanelPage />
+      {:else if page === 'launcher'}
+        <LauncherPage />
+      {:else if page === 'shortcuts'}
+        <ShortcutsPage />
       {:else if page === 'calendar'}
         <CalendarPage />
       {:else if page === 'timers'}
