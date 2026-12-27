@@ -11,9 +11,8 @@
       "../target/identity/rice.msix": "identity/rice.msix",
       "../target/identity/rice.cer": "identity/rice.cer",
       "windows/identity.ps1": "identity/identity.ps1",
-      "package/Assets/Square44x44Logo.png": "Assets/Square44x44Logo.png",
-      "package/Assets/Square150x150Logo.png": "Assets/Square150x150Logo.png",
-      "package/Assets/StoreLogo.png": "Assets/StoreLogo.png"
+      "../target/identity/resources.pri": "resources.pri",
+      "package/Assets/*.png": "Assets"
     },
     "windows": {
       "nsis": {

@@ -701,7 +701,11 @@ Vertrag stehen.
 - **Logos der Identität:** Windows sucht die Logos aus dem Manifest (`Assets\*.png`) im *externen Ort*, also neben
   `rice.exe`, nicht im Paket (am echten System nachgewiesen: ohne die Dateien dort liefert die Shell für
   `<Familie>!rice` ein leeres Dokumentsymbol, Taskleiste und Mitteilungen zeigen dann eine graue Fläche). Die
-  Release-Konfiguration installiert sie deshalb als Ressourcen nach `<Installationsordner>\Assets\`.
+  Release-Konfiguration installiert sie deshalb als Ressourcen nach `<Installationsordner>\Assets\`. Die Taskleiste
+  braucht außerdem Größen „ohne Platte“ (`Square44x44Logo.targetsize-<n>_altform-unplated.png` und `-lightunplated`,
+  erzeugt von `scripts/logo-sizes.ps1`) und eine `resources.pri`, die sie findet (MakePri in
+  `identity-package.ps1`, im Paket und neben `rice.exe`); sonst legt sie das Logo verkleinert auf eine Platte in der
+  Akzentfarbe (`BackgroundColor="transparent"`).
 - **Installer (NSIS, pro Benutzer),** Hooks in `src-tauri/windows/hooks.nsh`:
   - *Vor der Installation:* läuft rice schon (Update), beendet `rice.exe --quit` es geordnet.
   - *Danach:* `identity.ps1 -Install` vertraut dem Zertifikat in `Cert:\LocalMachine\TrustedPeople` und registriert das
