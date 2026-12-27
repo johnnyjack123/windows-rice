@@ -569,6 +569,12 @@ export const en: Messages = {
       keys: (action: string) => `Keys for “${action}”`,
       on: (action: string) => `“${action}” by shortcut`,
       conflict: 'Both actions have the same keys. Only one of them works.',
+      taken: (keys: string, action: string) => `${keys} is already taken – “${action}” does not work this way`,
+      takenBody:
+        'Another program registered the combination first, such as Emberwick’s search window on Alt+Space. Choose another combination here, or switch it off in the other program (for Emberwick, in its settings), then try again.',
+      retry: 'Try again',
+      invalid: (keys: string, action: string) => `${keys} is not a key combination for “${action}”`,
+      invalidBody: 'Write it like Ctrl+Shift+K: modifier keys first, then exactly one key.',
     },
     launcher: {
       files: 'Files by name',

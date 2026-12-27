@@ -1030,6 +1030,36 @@ pub struct FileResult {
     pub modified: Option<String>,
 }
 
+/// Whether a global shortcut works (`HotkeyStatus`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HotkeyState {
+    /// Switched off or empty.
+    Off,
+    /// Registered.
+    Active,
+    /// Windows refused it: another program holds these keys.
+    Taken,
+    /// Not a key combination rice understands.
+    Invalid,
+    /// The same keys as the launcher shortcut, which wins.
+    Duplicate,
+}
+
+/// The two global shortcuts (`hotkey_status`, `hotkeys://status`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HotkeyStatus {
+    /// Opens the control centre (`island.hotkey`).
+    pub panel: HotkeyState,
+    /// Opens the quick search (`island.launcherHotkey`).
+    pub launcher: HotkeyState,
+}
+
+impl HotkeyStatus {
+    /// Neither shortcut registered (before the first registration).
+    pub const OFF: Self = Self { panel: HotkeyState::Off, launcher: HotkeyState::Off };
+}
+
 /// `smart_search`, `files_search`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct QueryArgs {
@@ -1121,6 +1151,7 @@ pub mod events {
     pub const ISLAND_FOCUS_LOST: &str = "island://focus-lost";
     pub const ISLAND_TOGGLE: &str = "island://toggle";
     pub const ISLAND_LAUNCHER: &str = "island://launcher";
+    pub const HOTKEYS_STATUS: &str = "hotkeys://status";
     pub const BREAK_STATE: &str = "break://state";
     pub const BREAK_FINISHED: &str = "break://finished";
     pub const MEDIA_STATE: &str = "media://state";

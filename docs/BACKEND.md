@@ -126,7 +126,13 @@ das Melden wieder aus.
 `settings.island.launcherHotkey` (Standard `"Alt+Space"`, leer = keiner) → `island://launcher`. Jedes Kürzel lässt sich
 abschalten (`island.hotkeyEnabled`, `island.launcherHotkeyEnabled`, Standard `true`); abgeschaltet wird es nicht
 registriert, der Text bleibt für das Wiedereinschalten erhalten. Bei Änderung einer dieser Einstellungen beide neu
-registrieren. Ein belegtes Kürzel wird nur geloggt.
+registrieren (erst die Schnellsuche, dann das Kontrollzentrum). Ein belegtes Kürzel ist nie fatal, wird aber gemeldet:
+`HotkeyStatus { panel, launcher }` mit je `off` (aus oder leer), `active`, `taken` (`RegisterHotKey` scheitert: ein
+anderes Programm hält die Kombination, etwa das Suchfenster von Emberwick auf Alt+Leertaste), `invalid` (kein
+Kürzel) oder `duplicate` (Kontrollzentrum mit derselben Kombination wie die Schnellsuche, die gewinnt). Nach jedem
+Registrieren → `hotkeys://status`; `hotkey_status` liefert den letzten Stand, `hotkey_retry` registriert die Kürzel der
+Einstellungen erneut (das andere Programm kann sie inzwischen freigegeben haben). Einstellungen anderer Programme
+ändert rice nie.
 
 **Vollbild/Sperrbildschirm:** Bei Sperre (`WTS_SESSION_LOCK`) nichts senden; das Fenster bleibt einfach unsichtbar.
 
@@ -177,6 +183,7 @@ Typen siehe `contract.ts`. „→“ = Event, das nach dem Command (oder bei ext
 | `app_autostart_get` / `app_autostart_set { enabled }` | `AutostartState { enabled, supported }`. Wert `rice` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` (Pfad zur laufenden Exe in Anführungszeichen). `enabled` heißt außerdem „im Task-Manager nicht deaktiviert“ (`…\Explorer\StartupApproved\Run`, erstes Byte ungerade = aus); Einschalten in rice hebt diese Sperre auf. Entwicklungs-Builds: `supported: false`, `set` → `not_supported` (sie bräuchten den Vite-Server). |
 | `app_quit` | Beendet rice (`app.exit(0)`); dabei kommen die Windows-Banner zurück (`RunEvent::Exit`). |
 | `app_tray_labels { controlCenter, settings, quit }` | Texte des Tray-Menüs. Das Symbol im Infobereich (`src-tauri/src/tray.rs`, Tooltip „rice“, Bild `icons/32x32.png`) entsteht beim Start; sein Menü erst mit diesem Command, weil nur das Frontend Texte hat. Die Island schickt sie beim Start und bei jedem Sprachwechsel. Linksklick und „Kontrollzentrum“ → `island://toggle` (wie der Hotkey), „Einstellungen“ → wie `window_open_settings`, „rice beenden“ → wie `app_quit`. |
+| `hotkey_status` / `hotkey_retry` | Ob die globalen Kürzel registriert sind, siehe „Hotkeys“ in §3.1; `hotkey_retry` registriert sie vorher erneut. → `hotkeys://status` |
 | `config_get` | Liefert das **gespeicherte** JSON-Objekt aus `%APPDATA%\rice\config.json` (oder `{}`). Keine Defaults einfügen — die stehen im Frontend (`web/src/backend/settings.ts`). |
 | `config_set { patch }` | Tiefes Mergen: Objekte schlüsselweise, Arrays und Primitive ersetzen, `null` löscht den Schlüssel (identisch zu `applyPatch()` in `settings.ts`). Atomar schreiben (temp + rename). Rückgabe: neues gespeichertes Objekt. → `config://changed` (gesamtes Objekt). Externe Dateiänderungen (Watcher) ebenfalls → `config://changed`. |
 | `theme_list_user` | Alle Ordner unter `themes/` mit gültigem `theme.toml` + `theme.css` → `UserTheme[]`. |

@@ -90,7 +90,8 @@ Schnellsuche                          (Icon search)
     └─ [Notizordner freigeben …] [Fotoordner freigeben …]
 
 Tastenkürzel                         (Icon keyboard)
-└─ Eine Liste aller globalen Kürzel: Aktion · Tastenfeld · an/aus · Hinweis bei Doppelbelegung
+└─ Eine Liste aller globalen Kürzel: Aktion · Tastenfeld · an/aus · Hinweis bei Doppelbelegung oder wenn ein
+   anderes Programm die Kombination hält (mit „Erneut versuchen“)
     ├─ Kontrollzentrum öffnen  [Super+Alt+Space]
     └─ Schnellsuche öffnen      [Alt+Space]
 
@@ -158,6 +159,17 @@ Deutsch und Englisch vollständig (Paritätstest).
 | An (Standard) | Erklärung, Schalter an, Hinweis was draußen bleibt | – |
 | Aus | dieselbe Karte, Schalter aus; keine Gruppe „Dateien“ | Schalter an |
 | Windows-Suche aus | nicht eigens angezeigt: der Hinweis sagt „Ohne Windows-Suche erscheinen einfach keine Dateien“ | (offen, §8) |
+
+### Seite Tastenkürzel
+
+| Zustand | Sieht der Nutzer | Weiter mit |
+|---|---|---|
+| Alle Kürzel registriert oder aus | nur die Liste | – |
+| Beide Kürzel gleich | Warnung „Beide Aktionen haben dieselbe Tastenkombination“ | eine ändern oder abschalten |
+| Kombination belegt (anderes Programm, z. B. Emberwick auf Alt+Leertaste) | Warnung „Alt+Space ist schon belegt – … funktioniert so nicht“, Erklärung | andere Kombination wählen, im anderen Programm abschalten, „Erneut versuchen“ |
+| Keine Kombination („Strg+Ä+K“) | Fehler mit der Schreibweise | Text korrigieren |
+
+rice ändert keine Einstellungen anderer Programme; es sagt nur, wo man es löst.
 
 ### Schnellsuche, Gruppe „Dateien“
 

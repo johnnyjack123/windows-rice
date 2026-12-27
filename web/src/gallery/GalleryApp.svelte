@@ -511,6 +511,10 @@
             </div>
           </div>
           <Banner tone="warning" icon="warning" title={m.settings.shortcuts.conflict} />
+          <Banner tone="warning" icon="keyboard" title={m.settings.shortcuts.taken('Alt+Space', m.settings.shortcuts.launcher)} body={m.settings.shortcuts.takenBody}>
+            <button class="btn btn--tonal has-state"><Icon name="sync" />{m.settings.shortcuts.retry}</button>
+          </Banner>
+          <Banner tone="error" icon="keyboard" title={m.settings.shortcuts.invalid('Strg+Ä+K', m.settings.shortcuts.controlCenter)} body={m.settings.shortcuts.invalidBody} />
           <ColorInput value="#0a84ff" label={m.settings.editor.accent} oninput={() => {}} />
           <Banner tone="warning" icon="location_on" title={m.wifi.permissionTitle} body={m.wifi.permissionHint}>
             <button class="btn btn--tonal has-state">{m.wifi.permissionAction}</button>

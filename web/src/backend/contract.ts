@@ -488,6 +488,21 @@ export type RiceAction =
   | 'media.toggle' | 'media.next' | 'media.previous'
   | 'island.toggle' | 'launcher.toggle';
 
+/**
+ * Whether a global shortcut works. `off`: switched off or empty; `active`: registered; `taken`: Windows refused it,
+ * another program holds these keys; `invalid`: not a key combination; `duplicate`: the same keys as the quick search's
+ * shortcut, which wins.
+ */
+export type HotkeyState = 'off' | 'active' | 'taken' | 'invalid' | 'duplicate';
+
+/** The two global shortcuts. */
+export interface HotkeyStatus {
+  /** Opens the control centre (`island.hotkey`). */
+  panel: HotkeyState;
+  /** Opens the quick search (`island.launcherHotkey`). */
+  launcher: HotkeyState;
+}
+
 /** An app of the Start menu, as the launcher lists it. */
 export interface LauncherApp {
   /** AUMID or Start menu parsing name; the only thing `launcher_launch` accepts. */
@@ -681,6 +696,10 @@ export interface Commands {
 
   config_get: { args: void; result: StoredSettings };
   config_set: { args: { patch: SettingsPatch }; result: StoredSettings };
+  /** Whether the global shortcuts are registered; `hotkeys://status` reports changes. */
+  hotkey_status: { args: void; result: HotkeyStatus };
+  /** Registers the shortcuts of the settings again (another program may have let one go); the new state. */
+  hotkey_retry: { args: void; result: HotkeyStatus };
 
   theme_list_user: { args: void; result: UserTheme[] };
   theme_save_user: { args: { id: string; manifest: UserThemeManifest; css: string }; result: UserTheme };
@@ -859,6 +878,8 @@ export interface Events {
   'island://toggle': null;
   /** Launcher hotkey pressed. */
   'island://launcher': null;
+  /** The global shortcuts were registered again (settings changed or `hotkey_retry`). */
+  'hotkeys://status': HotkeyStatus;
 
   /** Break shown or updated; null = closing (fade out). */
   'break://state': BreakOverlay | null;

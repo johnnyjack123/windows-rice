@@ -5,7 +5,7 @@
  */
 import type {
   AgentIntegration, AgentRequest, AppNotification, Appearance, ArgsOf, AudioState, AutostartState, BackendError, BluetoothState, BreakOverlay, CalendarAccount,
-  CalendarEvent, ClipEntry, CommandName, DisplayState, EventName, Events, MediaState, NetworkState,
+  CalendarEvent, ClipEntry, CommandName, DisplayState, EventName, Events, HotkeyState, HotkeyStatus, MediaState, NetworkState,
   NotificationsState, Occlusion, PowerState, ProcessInfo, Rect, ResultOf, RiceAction, StoredSettings,
   Screenshot, SmartFolder, SystemSample, Task, UserTheme, WallpaperInfo, WifiNetwork,
 } from '../contract';
@@ -18,6 +18,11 @@ import {
 } from './data';
 
 type Handlers = { [C in CommandName]: (args: ArgsOf<C>) => ResultOf<C> | Promise<ResultOf<C>> };
+
+/** Comparable form of a shortcut: "ctrl + Shift+K" and "Ctrl+Shift+K" are the same keys. */
+function hotkeyKeys(text: string): string {
+  return text.replace(/\s+/g, '').toLowerCase();
+}
 
 /** Events that are relayed to other open pages (settings ↔ island). */
 const SHARED_EVENTS = new Set<EventName>([
@@ -112,6 +117,8 @@ export class MockBackend implements Transport {
   ];
   private agentPool = 0;
   private launcherApps = LAUNCHER_APPS.map((app) => ({ ...app }));
+  /** Shortcuts another program holds (normalised, see `debug.takeHotkey`). */
+  private hotkeysTaken = new Set<string>();
   /** Smart search: whether "Emberwick" is installed, and the folders shared with rice. */
   private smartInstalled = true;
   private smartFolders: SmartFolder[] = SMART_FOLDERS.map((folder) => ({ ...folder, content: [...folder.content] }));
@@ -217,11 +224,22 @@ export class MockBackend implements Transport {
     },
 
     config_get: () => this.settings,
+    hotkey_status: () => this.hotkeyStatus(),
+    hotkey_retry: () => {
+      const status = this.hotkeyStatus();
+      this.emit('hotkeys://status', status);
+      return status;
+    },
     config_set: ({ patch }) => {
       const recording = this.recording();
+      const hotkeys = JSON.stringify(this.hotkeyStatus());
       this.settings = applyPatch(this.settings, patch);
       save(KEYS.settings, this.settings);
       this.emit('config://changed', this.settings);
+      // Like the backend: the shortcuts are registered again and report how that went.
+      if (JSON.stringify(this.hotkeyStatus()) !== hotkeys || patch.island?.hotkey !== undefined || patch.island?.launcherHotkey !== undefined) {
+        this.emit('hotkeys://status', this.hotkeyStatus());
+      }
       // Like the backend: switching the history off forgets it.
       if (recording && !this.recording()) {
         this.clips = [];
@@ -770,6 +788,10 @@ export class MockBackend implements Transport {
     launcherHotkey: (): void => {
       this.emit('island://launcher', null);
     },
+    /** Another program takes a shortcut (e.g. "Alt+Space"), or lets all go (null). */
+    takeHotkey: (accelerator: string | null): void => {
+      this.hotkeysTaken = new Set(accelerator === null ? [] : [hotkeyKeys(accelerator)]);
+    },
     /** Simulates Emberwick being installed or not (smart search). */
     setSmartInstalled: (installed: boolean): void => {
       this.smartInstalled = installed;
@@ -809,6 +831,27 @@ export class MockBackend implements Transport {
 
   private recording(): boolean {
     return resolveSettings(this.settings).clipboard.history;
+  }
+
+  /** What registering the two shortcuts gives, as the backend reports it. */
+  private hotkeyStatus(): HotkeyStatus {
+    const island = resolveSettings(this.settings).island;
+    const launcherKeys = island.launcherHotkeyEnabled ? hotkeyKeys(island.launcherHotkey) : '';
+    const state = (text: string, enabled: boolean, rice: string): HotkeyState => {
+      const keys = enabled ? hotkeyKeys(text) : '';
+      if (keys === '') {
+        return 'off';
+      }
+      if (!/^((ctrl|control|alt|shift|super|meta|cmd|commandorcontrol)\+)+[a-z0-9]+$/.test(keys)) {
+        return 'invalid';
+      }
+      if (keys === rice) {
+        return 'duplicate';
+      }
+      return this.hotkeysTaken.has(keys) ? 'taken' : 'active';
+    };
+    const launcher = state(island.launcherHotkey, island.launcherHotkeyEnabled, '');
+    return { launcher, panel: state(island.hotkey, island.hotkeyEnabled, launcher === 'active' ? launcherKeys : '') };
   }
 
   /** Whether the user connected Emberwick (opt-in), as the real backend checks. */

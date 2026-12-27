@@ -4,12 +4,13 @@
 use crate::autostart;
 use crate::breaks;
 use crate::config::{emit_themes, on_config_changed};
+use crate::hotkey;
 use crate::settings_window;
 use crate::state::AppState;
 use crate::tray;
 use rice_core::contract::{
-    AppInfo, AutostartState, BreakOverlay, ConfigSetArgs, EnabledArgs, OpenSettingsArgs, ShellOpenArgs, ThemeIdArgs,
-    ThemeSaveArgs, TrayLabels, UserTheme,
+    AppInfo, AutostartState, BreakOverlay, ConfigSetArgs, EnabledArgs, HotkeyStatus, OpenSettingsArgs, ShellOpenArgs,
+    ThemeIdArgs, ThemeSaveArgs, TrayLabels, UserTheme,
 };
 use rice_core::shell::{ShellTarget, classify, display_path, path_allowed};
 use rice_core::{BackendError, BackendResult};
@@ -52,6 +53,16 @@ pub async fn config_set(app: AppHandle, state: State<'_, AppState>, args: Config
     let stored = state.config.set(&args.patch)?;
     on_config_changed(&app, &stored);
     Ok(stored)
+}
+
+#[tauri::command]
+pub async fn hotkey_status() -> BackendResult<HotkeyStatus> {
+    Ok(hotkey::status())
+}
+
+#[tauri::command]
+pub async fn hotkey_retry(app: AppHandle) -> BackendResult<HotkeyStatus> {
+    Ok(hotkey::retry(&app))
 }
 
 #[tauri::command]

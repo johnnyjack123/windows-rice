@@ -571,6 +571,12 @@ export const de = {
       keys: (action: string) => `Tastenkombination für „${action}“`,
       on: (action: string) => `„${action}“ per Tastenkürzel`,
       conflict: 'Beide Aktionen haben dieselbe Tastenkombination. Nur eine davon funktioniert.',
+      taken: (keys: string, action: string) => `${keys} ist schon belegt – „${action}“ funktioniert so nicht`,
+      takenBody:
+        'Ein anderes Programm hat die Kombination zuerst für sich registriert, etwa das Suchfenster von Emberwick auf Alt+Leertaste. Wähle hier eine andere Kombination oder schalte sie im anderen Programm ab (bei Emberwick in seinen Einstellungen) und versuch es dann erneut.',
+      retry: 'Erneut versuchen',
+      invalid: (keys: string, action: string) => `${keys} ist keine Tastenkombination für „${action}“`,
+      invalidBody: 'Schreibweise wie Ctrl+Shift+K: erst die Sondertasten, dann genau eine Taste.',
     },
     launcher: {
       files: 'Dateien nach Namen',
