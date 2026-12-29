@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SmartResult } from '$backend/contract';
-import { groupStarts, noteDetail, smartEligible, smartRows, tabTarget } from './smart';
+import type { FileResult, SmartResult } from '$backend/contract';
+import { FILE_LIMIT, fileDetail, fileRows, groupStarts, noteDetail, queryEligible, smartRows, tabTarget } from './sources';
 
 const TIMER_WORDS = ['timer', 'min'];
 
@@ -15,14 +15,14 @@ const result = (kind: 'note' | 'photo', title: string, extra: Partial<SmartResul
   ...extra,
 });
 
-describe('smartEligible', () => {
-  it('asks Emberwick from three characters on, but not for typed timers', () => {
-    expect(smartEligible('br', TIMER_WORDS)).toBe(false);
-    expect(smartEligible(' brot ', TIMER_WORDS)).toBe(true);
-    expect(smartEligible('25 min', TIMER_WORDS)).toBe(false);
-    expect(smartEligible('timer 5', TIMER_WORDS)).toBe(false);
+describe('queryEligible', () => {
+  it('asks the sources from three characters on, but not for typed timers', () => {
+    expect(queryEligible('br', TIMER_WORDS)).toBe(false);
+    expect(queryEligible(' brot ', TIMER_WORDS)).toBe(true);
+    expect(queryEligible('25 min', TIMER_WORDS)).toBe(false);
+    expect(queryEligible('timer 5', TIMER_WORDS)).toBe(false);
     // Not a timer (over a day): notes from 2026 are worth finding.
-    expect(smartEligible('2026', TIMER_WORDS)).toBe(true);
+    expect(queryEligible('2026', TIMER_WORDS)).toBe(true);
   });
 });
 
@@ -46,6 +46,32 @@ describe('smartRows', () => {
     expect(noteDetail(result('note', 'Brot', { folder: 'Rezepte', heading: 'Backen', snippet: 'Über Nacht' }))).toBe('Rezepte › Backen · Über Nacht');
     expect(noteDetail(result('note', 'Brot', { snippet: 'Über Nacht' }))).toBe('Über Nacht');
     expect(noteDetail(result('note', 'Brot'))).toBe('');
+  });
+});
+
+const file = (name: string, extra: Partial<FileResult> = {}): FileResult => ({
+  kind: 'file',
+  path: `C:\\Daten\\${name}`,
+  name,
+  location: 'Dokumente',
+  modified: null,
+  ...extra,
+});
+
+describe('fileRows', () => {
+  it('keeps three files and drops those Emberwick already shows', () => {
+    const notes = smartRows([result('note', 'Brot.md')]).notes;
+    const rows = fileRows([file('brot.MD', { path: 'c:\\daten\\brot.md' }), file('a.pdf'), file('b.pdf'), file('c.pdf'), file('d.pdf')], notes);
+    expect(rows.map((r) => r.label)).toEqual(['a.pdf', 'b.pdf', 'c.pdf']);
+    expect(rows).toHaveLength(FILE_LIMIT);
+    expect(rows[0]?.key).toBe('file:C:\\Daten\\a.pdf');
+  });
+
+  it('describes a file by place and date of its last change', () => {
+    const day = (date: Date): string => date.toISOString().slice(0, 10);
+    expect(fileDetail(file('a.pdf', { location: 'Dokumente › Steuer', modified: '2026-12-18T16:40:00.000+01:00' }), day)).toBe('Dokumente › Steuer · 2026-12-18');
+    expect(fileDetail(file('a.pdf', { location: '' }), day)).toBe('');
+    expect(fileDetail(file('a.pdf'), day)).toBe('Dokumente');
   });
 });
 

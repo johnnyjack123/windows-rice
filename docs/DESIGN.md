@@ -329,7 +329,7 @@ Bedeutung nie nur über Farbe.
 | `agentStatus` | Inhalt × 34 | Kleines Maskottchen, „Claude Code ist fertig“ bzw. „wartet auf dich“, Projekt |
 | `alarm` / `timerDone` / `pomodoroDone` | 392 × Inhalt | Wackelnde Glocke, Uhrzeit bzw. Name, Schlummern/+1 Min und Ausschalten/Stopp; beim Pomodoro „Pause starten“/„Fokus starten“ und Beenden |
 | `panel` | 800 × 556 | Kontrollzentrum |
-| `launcher` | 464 × Inhalt | Schnellsuche (§14.6): Suchfeld, bis zu 7 Treffer; mit Emberwick darunter Notizen und Fotos |
+| `launcher` | 464 × Inhalt | Schnellsuche (§14.6): Suchfeld, bis zu 7 Treffer; darunter Dateien und, mit Emberwick, Notizen und Fotos |
 
 ### 14.2 Arbitrierung
 
@@ -419,6 +419,12 @@ getönte Fläche, konzentrisch zur Form. Die Höhe folgt der Trefferzahl als Fed
 - Tastatur: ↑/↓ bzw. Tab wählen, Enter startet, Esc schließt. Maus: Überfahren wählt, Klick startet.
 - Beim Start einer App schließt die Island, ohne die Tastatur an das vorige Fenster zurückzugeben – die App übernimmt
   sie. Startet sie nicht, öffnet der Starter wieder mit einer Fehlerzeile.
+- **Dateien** (Einstellungen › Schnellsuche › „Dateien nach Namen“, Standard an): ab 3 Zeichen und keiner
+  Timer-Eingabe zeigt die Liste von Anfang an höchstens 4 Apps und Befehle; 250 ms nach dem letzten Tastendruck fragt rice
+  den Suchindex von Windows. Gruppe „Dateien“ direkt unter den Apps: bis 3 Zeilen mit Datei- bzw. Ordnersymbol auf
+  getönter Fläche, Name, darunter in `--type-caption` Ort › Unterordner · Datum der letzten Änderung. Was Emberwick als
+  Notiz oder Foto zeigt, fehlt hier. Notizen und Fotos erscheinen erst, wenn die Dateien da sind, damit keine sichtbare
+  Zeile rutscht.
 - **Notizen und Fotos** (nur wenn der Nutzer Emberwick verbunden hat, Einstellungen › Schnellsuche): ab 3 Zeichen und
   keiner Timer-Eingabe zeigt die Liste von Anfang an höchstens 4 Apps und Befehle; 250 ms nach dem letzten Tastendruck
   fragt rice Emberwick. Die Treffer kommen nur **darunter** dazu, nie dazwischen: Gruppe „Notizen“ (bis 2 Zeilen:
@@ -427,7 +433,7 @@ getönte Fläche, konzentrisch zur Form. Die Höhe folgt der Trefferzahl als Fed
   oder Dateiname). Gruppentitel leise in `--type-caption`. Braucht die Suche länger als 300 ms, steht dort „Sucht …“,
   ab 1,5 s „Emberwick startet …“ (Modelle laden). Antwortet Emberwick nicht, eine gedämpfte Hinweiszeile pro Besuch,
   Enter öffnet Einstellungen › Schnellsuche. ↑/↓ gehen durch alle Zeilen (Fotos in Lesereihenfolge), Tab springt zur
-  nächsten Gruppe.
+  nächsten Gruppe (Apps, Dateien, Notizen, Fotos).
 
 ---
 

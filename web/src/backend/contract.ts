@@ -184,6 +184,8 @@ export interface Settings {
   launcher: {
     /** Also find notes and photos through Emberwick's semantic search (opt-in: rice contacts Emberwick only while true). */
     smartSearch: boolean;
+    /** Also find files and folders by name, from Windows' own search index (local, contacts no other program). */
+    files: boolean;
   };
   clipboard: {
     /** Record what is copied; switching it off forgets the history. */
@@ -486,6 +488,21 @@ export type RiceAction =
   | 'media.toggle' | 'media.next' | 'media.previous'
   | 'island.toggle' | 'launcher.toggle';
 
+/**
+ * Whether a global shortcut works. `off`: switched off or empty; `active`: registered; `taken`: Windows refused it,
+ * another program holds these keys; `invalid`: not a key combination; `duplicate`: the same keys as the quick search's
+ * shortcut, which wins.
+ */
+export type HotkeyState = 'off' | 'active' | 'taken' | 'invalid' | 'duplicate';
+
+/** The two global shortcuts. */
+export interface HotkeyStatus {
+  /** Opens the control centre (`island.hotkey`). */
+  panel: HotkeyState;
+  /** Opens the quick search (`island.launcherHotkey`). */
+  launcher: HotkeyState;
+}
+
 /** An app of the Start menu, as the launcher lists it. */
 export interface LauncherApp {
   /** AUMID or Start menu parsing name; the only thing `launcher_launch` accepts. */
@@ -541,6 +558,19 @@ export interface SmartStatus {
   folders: SmartFolder[];
   /** A problem of the runtime, already worded for users by Emberwick (e.g. models missing). */
   problem: string | null;
+}
+
+/** A file or folder the quick search found by name (Windows Search index). */
+export interface FileResult {
+  kind: 'file' | 'folder';
+  /** Real path; the only thing `files_open` accepts. */
+  path: string;
+  /** Name as Explorer shows it (a folder "Dokumente" rather than "Documents"). */
+  name: string;
+  /** Parent folder as Explorer names it, relative to the user's profile, "›"-separated ("Dokumente › Steuer"); "" directly in it. */
+  location: string;
+  /** Last change (ISO 8601 with offset); null if unknown. */
+  modified: string | null;
 }
 
 /** What a clipboard entry holds. */
@@ -666,6 +696,10 @@ export interface Commands {
 
   config_get: { args: void; result: StoredSettings };
   config_set: { args: { patch: SettingsPatch }; result: StoredSettings };
+  /** Whether the global shortcuts are registered; `hotkeys://status` reports changes. */
+  hotkey_status: { args: void; result: HotkeyStatus };
+  /** Registers the shortcuts of the settings again (another program may have let one go); the new state. */
+  hotkey_retry: { args: void; result: HotkeyStatus };
 
   theme_list_user: { args: void; result: UserTheme[] };
   theme_save_user: { args: { id: string; manifest: UserThemeManifest; css: string }; result: UserTheme };
@@ -707,6 +741,10 @@ export interface Commands {
   smart_add_folder: { args: { kind: SmartContent; title: string }; result: SmartFolder | null };
   /** Stops sharing a folder (for one kind); Emberwick deletes its index once nobody uses it. */
   smart_remove_folder: { args: { index: string; kind: SmartContent }; result: void };
+  /** Files and folders whose names contain words starting with the query's words, newest first, up to 8; [] while `launcher.files` is false, under 3 characters or without Windows Search. */
+  files_search: { args: { query: string }; result: FileResult[] };
+  /** Opens a file of a recent `files_search` with its default app (a folder in Explorer); `not_found` for any other path. */
+  files_open: { args: { path: string }; result: void };
 
   /** The clipboard history, newest first. Empty while `clipboard.history` is off. */
   clipboard_list: { args: void; result: ClipEntry[] };
@@ -840,6 +878,8 @@ export interface Events {
   'island://toggle': null;
   /** Launcher hotkey pressed. */
   'island://launcher': null;
+  /** The global shortcuts were registered again (settings changed or `hotkey_retry`). */
+  'hotkeys://status': HotkeyStatus;
 
   /** Break shown or updated; null = closing (fade out). */
   'break://state': BreakOverlay | null;

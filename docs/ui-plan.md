@@ -66,6 +66,7 @@ In der Schnellsuche: tippen → App, Befehl, **neu:** Notiz oder Foto öffnen, a
 |---|---|---|
 | Tastenkürzel Schnellsuche (Text + an/aus) | Seite **Tastenkürzel** | – |
 | Tastenkürzel Kontrollzentrum (Text + an/aus) | Seite **Tastenkürzel** | – |
+| Dateien nach Namen finden (an/aus) | Seite Schnellsuche › Dateien nach Namen | – |
 | Mit Emberwick verbinden (Opt-in) | Seite Schnellsuche › Notizen und Fotos | – |
 | Ordnerfreigaben für rice | Seite Schnellsuche › Notizen und Fotos | Emberwick Runtime › Freigaben (gehört Emberwick, entziehen geht dort auch) |
 | Emberwick-Module, Modelle | Emberwick Runtime (fremdes Produkt) | rice zeigt nur Emberwicks Problemtext |
@@ -81,6 +82,7 @@ Timer & Wecker, Coding-Agents, Sprache, Über rice.
 
 ```
 Schnellsuche                          (Icon search)
+├─ Dateien nach Namen                (Quelle „Windows-Suche“, lokal; Schalter „Dateien und Ordner finden“, Standard an)
 └─ Notizen und Fotos                 (Quelle „Emberwick“; weitere Quellen kommen als Karten dazu)
     ├─ Notizen und Fotos finden (an/aus, im Kopf der Karte)
     ├─ Zustand: prüft | nicht installiert | antwortet nicht | Problem von Emberwick | bereit
@@ -88,7 +90,8 @@ Schnellsuche                          (Icon search)
     └─ [Notizordner freigeben …] [Fotoordner freigeben …]
 
 Tastenkürzel                         (Icon keyboard)
-└─ Eine Liste aller globalen Kürzel: Aktion · Tastenfeld · an/aus · Hinweis bei Doppelbelegung
+└─ Eine Liste aller globalen Kürzel: Aktion · Tastenfeld · an/aus · Hinweis bei Doppelbelegung oder wenn ein
+   anderes Programm die Kombination hält (mit „Erneut versuchen“)
     ├─ Kontrollzentrum öffnen  [Super+Alt+Space]
     └─ Schnellsuche öffnen      [Alt+Space]
 
@@ -106,8 +109,11 @@ verschieben nie eine schon sichtbare Zeile, damit Enter sofort öffnet, was man 
 - Erfüllt die Eingabe die Bedingungen der smarten Suche (verbunden, ab 3 Zeichen, kein Befehl wie
   „25 min“), zeigt die Liste gleich von Anfang an höchstens 4 Apps und Befehle; sonst wie heute bis 7. Die Grenze steht
   also fest, bevor Ergebnisse eintreffen, und nichts verschwindet später.
-- Darunter die Gruppe **Notizen** (bis 2 Zeilen: Titel, darunter grau Ordner › Überschrift · Ausschnitt) und die
-  Gruppe **Fotos** (bis 3 als Reihe aus Miniaturen), je mit kleiner Überschrift.
+- Darunter die Gruppe **Dateien** (bis 3 Zeilen: Name, darunter grau Ort › Unterordner · Änderungsdatum; ohne was
+  Emberwick als Notiz oder Foto zeigt), dann die Gruppe **Notizen** (bis 2 Zeilen: Titel, darunter grau Ordner ›
+  Überschrift · Ausschnitt) und die Gruppe **Fotos** (bis 3 als Reihe aus Miniaturen), je mit kleiner Überschrift.
+  Die Grenze von 4 Apps gilt, sobald eine dieser Quellen an ist. Notizen und Fotos erscheinen erst, wenn die Dateien
+  da sind (die Windows-Suche antwortet in Millisekunden), damit nichts Sichtbares rutscht.
 - Abfrage 250 ms nach dem letzten Tastendruck; Antworten auf eine ältere Eingabe werden verworfen.
 - Tastatur: ↑/↓ durch alle Zeilen, Tab/Umschalt+Tab springt zur nächsten/vorigen Gruppe, Enter öffnet.
 
@@ -115,8 +121,9 @@ verschieben nie eine schon sichtbare Zeile, damit Enter sofort öffnet, was man 
 
 | Begriff | Bedeutung | Nicht |
 |---|---|---|
-| Schnellsuche | Suchmodus der Island (Alt+Leertaste); findet Apps, Befehle und, mit Emberwick, Notizen und Fotos | App-Starter (alter Name), Launcher, Startmenü, „Spotlight“ (Marke von Apple, unter Windows außerdem der Name von „Windows-Blickpunkt“) |
+| Schnellsuche | Suchmodus der Island (Alt+Leertaste); findet Apps, Befehle, Dateien nach Namen und, mit Emberwick, Notizen und Fotos | App-Starter (alter Name), Launcher, Startmenü, „Spotlight“ (Marke von Apple, unter Windows außerdem der Name von „Windows-Blickpunkt“) |
 | Notizen und Fotos | was die smarte Suche findet, Kartentitel; in der Schnellsuche die Gruppen **Notizen** und **Fotos** | „Smarte Suche“ als Überschrift (bleibt Beschreibung im Hinweis: „findet Notizen und Fotos nach Bedeutung“) |
+| Dateien nach Namen | Kartentitel der Quelle Windows-Suche; in der Schnellsuche die Gruppe **Dateien** | Dateisuche, Volltextsuche (der Inhalt wird nicht durchsucht) |
 | Ordnerzustände | Neu, Wartet, Wird eingelesen, Wartet auf das Netzteil, Bereit | indexiert, synchronisiert |
 | Tastenkürzel | globale Tastenkombination | Shortcut, Hotkey |
 | Emberwick | das Programm, das sucht (Eigenname) | KI-Laufzeit, Runtime (nur in Emberwicks eigenen Texten) |
@@ -145,6 +152,35 @@ Deutsch und Englisch vollständig (Paritätstest).
 | Emberwick-Verwaltung fehlt | „Emberwick ist unvollständig installiert“ | Link zu Emberwick auf GitHub |
 | Freigabe beenden | Bestätigung in der Zeile, dann verschwindet sie | – |
 
+### Seite Schnellsuche › Dateien nach Namen
+
+| Zustand | Sieht der Nutzer | Weiter mit |
+|---|---|---|
+| An (Standard) | Erklärung, Schalter an, Hinweis was draußen bleibt | – |
+| Aus | dieselbe Karte, Schalter aus; keine Gruppe „Dateien“ | Schalter an |
+| Windows-Suche aus | nicht eigens angezeigt: der Hinweis sagt „Ohne Windows-Suche erscheinen einfach keine Dateien“ | (offen, §8) |
+
+### Seite Tastenkürzel
+
+| Zustand | Sieht der Nutzer | Weiter mit |
+|---|---|---|
+| Alle Kürzel registriert oder aus | nur die Liste | – |
+| Beide Kürzel gleich | Warnung „Beide Aktionen haben dieselbe Tastenkombination“ | eine ändern oder abschalten |
+| Kombination belegt (anderes Programm, z. B. Emberwick auf Alt+Leertaste) | Warnung „Alt+Space ist schon belegt – … funktioniert so nicht“, Erklärung | andere Kombination wählen, im anderen Programm abschalten, „Erneut versuchen“ |
+| Keine Kombination („Strg+Ä+K“) | Fehler mit der Schreibweise | Text korrigieren |
+
+rice ändert keine Einstellungen anderer Programme; es sagt nur, wo man es löst.
+
+### Schnellsuche, Gruppe „Dateien“
+
+| Zustand | Sieht der Nutzer |
+|---|---|
+| Aus, unter 3 Zeichen, Befehlseingabe | keine Gruppe, keine Abfrage |
+| Sucht länger als 300 ms und noch keine Gruppe der Quellen sichtbar | „Sucht …“ |
+| Treffer | Gruppe Dateien (bis 3), Enter öffnet mit der Standard-App, einen Ordner im Explorer |
+| Keine Treffer, Windows-Suche aus | keine Gruppe |
+| Öffnen fehlgeschlagen | bestehender Hinweis „… ließ sich nicht öffnen“ |
+
 ### Schnellsuche, Gruppe „Notizen und Fotos“
 
 | Zustand | Sieht der Nutzer |
@@ -161,7 +197,9 @@ Deutsch und Englisch vollständig (Paritätstest).
 
 | Wahrscheinlich als Nächstes | Platz |
 |---|---|
-| Dateien nach Namen finden, Rechner, Websuche, Zwischenablage durchsuchen | je eine weitere Karte (Quelle) auf der Seite Schnellsuche und eine weitere Gruppe in der Schnellsuche |
+| Rechner, Websuche, Zwischenablage durchsuchen | je eine weitere Karte (Quelle) auf der Seite Schnellsuche und eine weitere Gruppe in der Schnellsuche (Dateien nach Namen ist so gebaut) |
+| Zustand der Windows-Suche (Dienst aus) | Banner in der Karte „Dateien nach Namen“ mit Link zu den Windows-Einstellungen |
+| „Im Ordner zeigen“ für Dateien | zweite Aktion in der Zeile (Umschalt+Enter) |
 | Text in Screenshots finden (Emberwick-OCR) | Karte „Notizen und Fotos“ → eigene Quelle „Screenshots“ auf derselben Seite |
 | Diktieren ins Suchfeld (Emberwick-Spracherkennung) | Seite Schnellsuche › Öffnen (Mikrofon-Kürzel), Mikrofon-Icon im Suchfeld |
 | Tastenkürzel für Zwischenablage, Screenshots, Pomodoro | weitere Zeilen auf der Seite Tastenkürzel |
@@ -191,6 +229,7 @@ Die Seite Schnellsuche ist eine Liste von Quellen; neue Quellen kommen als Karte
 | Monitor, Abstand oben | Island › Position | bleibt | Platzierung der Island | – |
 | alle übrigen Einträge aus §1 | – | bleiben | – | – |
 | Notizen und Fotos (neu) | – | Schnellsuche › Notizen und Fotos; Gruppe in der Schnellsuche | §5 | neu: `launcher.smartSearch` |
+| Dateien nach Namen (neu) | – | Schnellsuche › Dateien nach Namen; Gruppe in der Schnellsuche | §5, Wunsch des Nutzers | neu: `launcher.files` (Standard an) |
 
 ## 11. Phasen
 
@@ -236,3 +275,12 @@ bleibt im Kontrollzentrum. Abweichungen und Entscheidung:
   Gruppenüberschrift fehlt aus demselben Grund (Platz in §8).
 - Offen (Vorausschau ohne Inhalt): weitere Quellen, Antwortzeile oben, Seite „Emberwick“ beim zweiten Nutzer, Befehl
   „Notizordner freigeben“.
+
+## Nachtrag: Dateien nach Namen (27.12.2026)
+
+Platzprüfung: passt in den Platz aus §8 („je eine weitere Karte auf der Seite Schnellsuche und eine weitere Gruppe“).
+Der Nutzer hat es sich gewünscht; Emberwick findet Dateinamen nur in seinem eigenen Suchfenster, nicht über die
+Schnittstelle, die rice nutzt. Gebaut: Karte „Dateien nach Namen“ (`settings/FileSearchCard.svelte`) vor der Karte
+„Notizen und Fotos“ (lokal und ohne Einrichtung, also zuerst), Gruppe „Dateien“ zwischen Apps und Notizen
+(`island/launcher/sources.ts`, vorher `smart.ts`, getestet), Galerie-Einträge. Standard an, weil nichts das Gerät
+verlässt und Windows dieselben Treffer im Startmenü zeigt.

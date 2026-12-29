@@ -80,14 +80,16 @@ export const de = {
 
   launcher: {
     label: 'Schnellsuche',
-    placeholder: 'Apps und Befehle suchen',
-    placeholderSmart: 'Apps, Befehle, Notizen und Fotos suchen',
+    /** Placeholder of the field, naming what the quick search finds with the user's sources. */
+    placeholder: (files: boolean, smart: boolean): string =>
+      smart ? (files ? 'Apps, Dateien, Notizen und Fotos suchen' : 'Apps, Befehle, Notizen und Fotos suchen') : files ? 'Apps, Befehle und Dateien suchen' : 'Apps und Befehle suchen',
     results: 'Treffer',
     noResults: 'Nichts gefunden',
     open: 'Öffnen',
     run: 'Ausführen',
     failed: (name: string) => `„${name}“ ließ sich nicht starten.`,
     failedOpen: (name: string) => `„${name}“ ließ sich nicht öffnen.`,
+    files: 'Dateien',
     notes: 'Notizen',
     photos: 'Fotos',
     searching: 'Sucht …',
@@ -569,11 +571,22 @@ export const de = {
       keys: (action: string) => `Tastenkombination für „${action}“`,
       on: (action: string) => `„${action}“ per Tastenkürzel`,
       conflict: 'Beide Aktionen haben dieselbe Tastenkombination. Nur eine davon funktioniert.',
+      taken: (keys: string, action: string) => `${keys} ist schon belegt – „${action}“ funktioniert so nicht`,
+      takenBody:
+        'Ein anderes Programm hat die Kombination zuerst für sich registriert, etwa das Suchfenster von Emberwick auf Alt+Leertaste. Wähle hier eine andere Kombination oder schalte sie im anderen Programm ab (bei Emberwick in seinen Einstellungen) und versuch es dann erneut.',
+      retry: 'Erneut versuchen',
+      invalid: (keys: string, action: string) => `${keys} ist keine Tastenkombination für „${action}“`,
+      invalidBody: 'Schreibweise wie Ctrl+Shift+K: erst die Sondertasten, dann genau eine Taste.',
     },
     launcher: {
+      files: 'Dateien nach Namen',
+      filesIntro:
+        'Findet Dateien und Ordner, deren Namen zu deiner Eingabe passen, über den Suchindex von Windows – dieselben, die auch die Suche im Startmenü findet. Bleibt auf diesem Computer; rice spricht dafür kein anderes Programm an.',
+      filesOn: 'Dateien und Ordner finden',
+      filesHint: 'Versteckte Dateien, Programmordner und Verknüpfungen bleiben draußen. Ohne Windows-Suche erscheinen einfach keine Dateien.',
       smart: 'Notizen und Fotos',
       smartIntro:
-        'Findet auch Notizen und Fotos nach ihrer Bedeutung, etwa „Brot mit Sauerteig“ oder „Berge im Sommer“. Das übernimmt Emberwick, ein eigenes Programm für lokale KI: Es läuft nur auf diesem Computer und liest nur Ordner, die du rice freigibst. Apps und Befehle findet die Schnellsuche immer selbst.',
+        'Findet auch Notizen und Fotos nach ihrer Bedeutung, etwa „Brot mit Sauerteig“ oder „Berge im Sommer“. Das übernimmt Emberwick, ein eigenes Programm für lokale KI: Es läuft nur auf diesem Computer und liest nur Ordner, die du rice freigibst. Apps, Befehle und Dateinamen findet die Schnellsuche selbst.',
       connect: 'Mit Emberwick verbinden',
       connectHint: 'Aus: rice nimmt keinen Kontakt zu Emberwick auf.',
       repo: 'Emberwick auf GitHub',
@@ -772,7 +785,7 @@ export const de = {
     fields: 'Formular',
     pomodoro: 'Pomodoro',
     clipboard: 'Zwischenablage',
-    quickSearch: 'Schnellsuche · Notizen und Fotos',
+    quickSearch: 'Schnellsuche · Dateien, Notizen und Fotos',
   },
 };
 

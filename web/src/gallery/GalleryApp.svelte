@@ -23,6 +23,7 @@
   import Tabs from '$ui/Tabs.svelte';
   import Tile from '$ui/Tile.svelte';
   import Mascot from '$island/mascot/Mascot.svelte';
+  import FileSearchCard from '$settings/FileSearchCard.svelte';
   import SmartSearchCard from '$settings/SmartSearchCard.svelte';
   import type { SmartFolder } from '$backend/contract';
 
@@ -131,7 +132,7 @@
               <div class="launcher">
                 <label class="launcher__field">
                   <Icon name="search" />
-                  <input value="co" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder} />
+                  <input value="co" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder(true, false)} />
                 </label>
                 <ul class="launcher__list" role="listbox" aria-label={m.launcher.results}>
                   <li class="launcher__row is-selected" role="option" aria-selected="true">
@@ -158,7 +159,7 @@
               <div class="launcher">
                 <label class="launcher__field">
                   <Icon name="search" />
-                  <input value="" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder} />
+                  <input value="" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder(false, false)} />
                 </label>
                 <p class="launcher__note is-error">{m.launcher.failed('Paint')}</p>
                 <p class="launcher__note">{m.launcher.noResults}</p>
@@ -378,7 +379,49 @@
               <div class="launcher">
                 <label class="launcher__field">
                   <Icon name="search" />
-                  <input value="berge im sommer" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholderSmart} />
+                  <input value="rechnung" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder(true, false)} />
+                </label>
+                <ul class="launcher__list" role="listbox" aria-label={m.launcher.results}>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <AppIcon name="Rechner" />
+                    <span class="launcher__name truncate">Rechner</span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__group" role="presentation">{m.launcher.files}</li>
+                  <li class="launcher__row is-selected" role="option" aria-selected="true">
+                    <span class="launcher__glyph"><Icon name="draft" /></span>
+                    <span class="launcher__text">
+                      <span class="launcher__name truncate">Rechnung Handwerker.pdf</span>
+                      <span class="launcher__sub truncate">Dokumente › Steuer · {fmt.shortDate(new Date(2026, 11, 18))}</span>
+                    </span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <span class="launcher__glyph"><Icon name="folder" /></span>
+                    <span class="launcher__text">
+                      <span class="launcher__name truncate">Rechnungen</span>
+                      <span class="launcher__sub truncate">Dokumente · {fmt.shortDate(new Date(2026, 10, 2))}</span>
+                    </span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                  <li class="launcher__row" role="option" aria-selected="false">
+                    <span class="launcher__glyph"><Icon name="draft" /></span>
+                    <span class="launcher__text">
+                      <span class="launcher__name truncate">Rechnung Strom 2026 mit einem sehr langen Dateinamen.xlsx</span>
+                      <span class="launcher__sub truncate">D: › Archiv › Haushalt › Energie › Abrechnungen · {fmt.shortDate(new Date(2026, 0, 9))}</span>
+                    </span>
+                    <span class="launcher__hint">{m.launcher.open}<Icon name="keyboard_return" class="ic--sm" /></span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <div class="g-island g-island--live g-island--fill">
+            <div class="view view--launcher">
+              <div class="launcher">
+                <label class="launcher__field">
+                  <Icon name="search" />
+                  <input value="berge im sommer" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder(true, true)} />
                 </label>
                 <ul class="launcher__list" role="listbox" aria-label={m.launcher.results}>
                   <li class="launcher__row" role="option" aria-selected="false">
@@ -424,7 +467,7 @@
               <div class="launcher">
                 <label class="launcher__field">
                   <Icon name="search" />
-                  <input value="rezept" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholderSmart} />
+                  <input value="rezept" readonly aria-label={m.launcher.label} placeholder={m.launcher.placeholder(false, true)} />
                 </label>
                 <p class="launcher__note is-error">{m.launcher.failedOpen('Sauerteigbrot')}</p>
                 <ul class="launcher__list" role="listbox" aria-label={m.launcher.results} aria-busy="true">
@@ -438,6 +481,8 @@
               </div>
             </div>
           </div>
+          <FileSearchCard enabled ontoggle={() => {}} />
+          <FileSearchCard enabled={false} ontoggle={() => {}} />
           <SmartSearchCard enabled={false} status={null} sharing={null} message={null} confirming={null} {...smartNoop} />
           <SmartSearchCard enabled status={null} sharing={null} message={null} confirming={null} {...smartNoop} />
           <SmartSearchCard enabled status={{ state: 'not_installed', folders: [], problem: null }} sharing={null} message={null} confirming={null} {...smartNoop} />
@@ -466,6 +511,10 @@
             </div>
           </div>
           <Banner tone="warning" icon="warning" title={m.settings.shortcuts.conflict} />
+          <Banner tone="warning" icon="keyboard" title={m.settings.shortcuts.taken('Alt+Space', m.settings.shortcuts.launcher)} body={m.settings.shortcuts.takenBody}>
+            <button class="btn btn--tonal has-state"><Icon name="sync" />{m.settings.shortcuts.retry}</button>
+          </Banner>
+          <Banner tone="error" icon="keyboard" title={m.settings.shortcuts.invalid('Strg+Ä+K', m.settings.shortcuts.controlCenter)} body={m.settings.shortcuts.invalidBody} />
           <ColorInput value="#0a84ff" label={m.settings.editor.accent} oninput={() => {}} />
           <Banner tone="warning" icon="location_on" title={m.wifi.permissionTitle} body={m.wifi.permissionHint}>
             <button class="btn btn--tonal has-state">{m.wifi.permissionAction}</button>

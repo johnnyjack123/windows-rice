@@ -41,6 +41,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   launcher: {
     smartSearch: false,
+    files: true,
   },
   clipboard: {
     history: true,

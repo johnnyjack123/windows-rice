@@ -8,6 +8,7 @@ mod calendar;
 mod clipboard;
 mod connectivity;
 mod devices;
+mod files;
 mod island;
 mod notifications;
 mod smart;
@@ -35,6 +36,8 @@ commands![
     app::app_tray_labels,
     app::config_get,
     app::config_set,
+    app::hotkey_status,
+    app::hotkey_retry,
     app::theme_list_user,
     app::theme_save_user,
     app::theme_delete_user,
@@ -62,6 +65,8 @@ commands![
     smart::smart_thumbnail,
     smart::smart_add_folder,
     smart::smart_remove_folder,
+    files::files_search,
+    files::files_open,
     devices::media_get,
     devices::media_control,
     devices::media_seek,
@@ -181,6 +186,7 @@ mod tests {
             events::ISLAND_CURSOR,
             events::ISLAND_FOCUS_LOST,
             events::ISLAND_TOGGLE,
+            events::HOTKEYS_STATUS,
             events::BREAK_STATE,
             events::BREAK_FINISHED,
             events::MEDIA_STATE,

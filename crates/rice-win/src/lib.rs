@@ -36,6 +36,7 @@ pub mod wallpaper;
 pub mod watching;
 pub mod wifi;
 pub mod window;
+pub mod winsearch;
 
 /// Converts a NUL-terminated UTF-16 buffer to a `String`.
 pub(crate) fn from_wide(buffer: &[u16]) -> String {

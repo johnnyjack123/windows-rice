@@ -8,6 +8,7 @@ use crate::bluetooth::Bluetooth;
 use crate::breaks::Breaks;
 use crate::calendar::Calendars;
 use crate::display::Display;
+use crate::files::Files;
 use crate::island::Island;
 use crate::clipboard::Clipboard;
 use crate::launcher::Launcher;
@@ -75,6 +76,7 @@ pub struct AppState {
     pub launcher: Launcher,
     pub clipboard: Clipboard,
     pub smart: Smart,
+    pub files: Files,
     pub calendar: Calendars,
     /// Invisible owner of the island and break windows (keeps them out of Alt+Tab).
     pub owner: isize,

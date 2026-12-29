@@ -1,19 +1,27 @@
 /**
  * State of the quick search: the query, the Start menu's apps and their icons,
- * and the notes and photos Emberwick found (opt-in). Lives as long as the
- * island page, so the next visit shows the apps at once while they are read
- * again.
+ * files found by name and the notes and photos Emberwick found (opt-in).
+ * Lives as long as the island page, so the next visit shows the apps at once
+ * while they are read again.
  */
 import { SvelteMap } from 'svelte/reactivity';
-import type { LauncherApp, SmartResult } from '$backend/contract';
+import type { FileResult, LauncherApp, SmartResult } from '$backend/contract';
 import type { Transport } from '$backend/transport';
-import { SMART_DEBOUNCE_MS, SMART_SLOW_MS, SMART_WARMING_MS } from './smart';
+import { SMART_WARMING_MS, SOURCE_DEBOUNCE_MS, SOURCE_SLOW_MS } from './sources';
 
 /** Something the user chose that did not open. */
 export interface LaunchFailure {
   name: string;
-  /** A note or photo (did not open) rather than an app (did not start). */
+  /** A file, note or photo (did not open) rather than an app (did not start). */
   file: boolean;
+}
+
+/** Which further sources a query goes to. */
+export interface SourceAsk {
+  /** Files by name (`launcher.files`). */
+  files: boolean;
+  /** Notes and photos through Emberwick (`launcher.smartSearch`). */
+  smart: boolean;
 }
 
 /** The launcher's data and the calls behind it. */
@@ -26,12 +34,16 @@ export class LauncherStore {
   failed = $state<LaunchFailure | null>(null);
   /** Icon per app id; null = Windows has none (letter avatar). */
   readonly icons = new SvelteMap<string, string | null>();
-  /** Notes and photos of the last answer; kept until the next one, so rows do not flicker while typing. */
+  /** Files of the last answer; kept until the next one, so rows do not flicker while typing. */
+  files = $state.raw<FileResult[]>([]);
+  /** Notes and photos of the last answer; kept like {@link files}. */
   smart = $state.raw<SmartResult[]>([]);
-  /** A search is waiting for the pause in typing or for Emberwick's answer. */
+  /** A source is waiting for the pause in typing or for its answer. */
+  filesPending = $state(false);
   smartPending = $state(false);
-  /** The running search takes longer than {@link SMART_SLOW_MS} / {@link SMART_WARMING_MS}. */
-  smartSlow = $state(false);
+  /** The running search takes longer than {@link SOURCE_SLOW_MS}. */
+  slow = $state(false);
+  /** Emberwick is still searching after {@link SMART_WARMING_MS} (loading its models). */
   smartWarming = $state(false);
   /** Emberwick did not answer during this visit; it is not asked again until the next one. */
   smartFailed = $state(false);
@@ -39,8 +51,8 @@ export class LauncherStore {
   readonly thumbnails = new SvelteMap<string, string | null>();
   private readonly pending = new Set<string>();
   private refreshing: Promise<void> | null = null;
-  private smartToken = 0;
-  private smartTimers: Array<ReturnType<typeof setTimeout>> = [];
+  private sourceToken = 0;
+  private sourceTimers: Array<ReturnType<typeof setTimeout>> = [];
 
   /** @param transport - Backend. */
   constructor(private readonly transport: Transport) {}
@@ -50,70 +62,119 @@ export class LauncherStore {
     this.query = '';
     this.selected = 0;
     this.smartFailed = false;
-    this.cancelSmart();
+    this.cancelSources();
   }
 
   /**
-   * Asks Emberwick for notes and photos once typing pauses. Only the answer to
-   * the latest query counts.
+   * Asks the further sources once typing pauses. Only the answers to the
+   * latest query count. Notes and photos are shown only once the files are in,
+   * because they sit below them: no visible row moves.
    *
-   * @param query - What the user typed (already checked with `smartEligible`).
+   * @param query - What the user typed (already checked with `queryEligible`).
+   * @param ask - The sources the user switched on.
    */
-  searchSmart(query: string): void {
-    this.stopSmartTimers();
-    const token = ++this.smartToken;
-    if (this.smartFailed) {
+  searchSources(query: string, ask: SourceAsk): void {
+    this.stopSourceTimers();
+    const token = ++this.sourceToken;
+    const smart = ask.smart && !this.smartFailed;
+    if (!ask.files) {
+      this.files = [];
+    }
+    if (!smart) {
+      this.smart = [];
+    }
+    if (!ask.files && !smart) {
       return;
     }
-    this.smartPending = true;
-    this.smartTimers.push(
+    this.filesPending = ask.files;
+    this.smartPending = smart;
+    const current = (): boolean => token === this.sourceToken;
+    this.sourceTimers.push(
       setTimeout(() => {
         const after = (ms: number, then: () => void): ReturnType<typeof setTimeout> =>
           setTimeout(() => {
-            if (token === this.smartToken) {
+            if (current()) {
               then();
             }
           }, ms);
-        this.smartTimers.push(
-          after(SMART_SLOW_MS, () => (this.smartSlow = true)),
-          after(SMART_WARMING_MS, () => (this.smartWarming = true)),
-        );
-        this.transport
-          .invoke('smart_search', { query })
-          .then((results) => {
-            if (token === this.smartToken) {
-              this.smart = results;
-            }
-          })
-          .catch((error: unknown) => {
-            console.warn('[launcher] smart search failed', error);
-            if (token === this.smartToken) {
-              this.smartFailed = true;
-              this.smart = [];
-            }
-          })
-          .finally(() => {
-            if (token === this.smartToken) {
-              this.stopSmartTimers();
-            }
-          });
-      }, SMART_DEBOUNCE_MS),
+        this.sourceTimers.push(after(SOURCE_SLOW_MS, () => (this.slow = true)));
+        const files: Promise<FileResult[]> = ask.files
+          ? this.transport.invoke('files_search', { query }).catch((error: unknown) => {
+              console.warn('[launcher] file search failed', error);
+              return [];
+            })
+          : Promise.resolve([]);
+        const filesDone = files.then((results) => {
+          if (current()) {
+            this.files = results;
+            this.filesPending = false;
+          }
+        });
+        let smartDone: Promise<void> = Promise.resolve();
+        if (smart) {
+          this.sourceTimers.push(after(SMART_WARMING_MS, () => (this.smartWarming = this.smartPending)));
+          smartDone = Promise.all([this.transport.invoke('smart_search', { query }), files])
+            .then(([results]) => {
+              if (current()) {
+                this.smart = results;
+              }
+            })
+            .catch((error: unknown) => {
+              console.warn('[launcher] smart search failed', error);
+              if (current()) {
+                this.smartFailed = true;
+                this.smart = [];
+              }
+            })
+            .finally(() => {
+              if (current()) {
+                this.smartPending = false;
+                this.smartWarming = false;
+              }
+            });
+        }
+        void Promise.all([filesDone, smartDone]).finally(() => {
+          if (current()) {
+            this.stopSourceTimers();
+          }
+        });
+      }, SOURCE_DEBOUNCE_MS),
     );
   }
 
-  /** Forgets notes and photos and any search still on its way. */
-  cancelSmart(): void {
-    this.smartToken++;
-    this.stopSmartTimers();
+  /** Forgets files, notes and photos and any search still on its way. */
+  cancelSources(): void {
+    this.sourceToken++;
+    this.stopSourceTimers();
+    this.files = [];
     this.smart = [];
   }
 
-  private stopSmartTimers(): void {
-    this.smartTimers.forEach(clearTimeout);
-    this.smartTimers = [];
+  private stopSourceTimers(): void {
+    this.sourceTimers.forEach(clearTimeout);
+    this.sourceTimers = [];
+    this.filesPending = false;
     this.smartPending = false;
-    this.smartSlow = false;
+    this.slow = false;
     this.smartWarming = false;
+  }
+
+  /**
+   * Opens a file or folder found by name.
+   *
+   * @param file - File search result.
+   * @returns Whether Windows opened it.
+   */
+  async openFile(file: FileResult): Promise<boolean> {
+    try {
+      await this.transport.invoke('files_open', { path: file.path });
+    } catch (error) {
+      console.warn('[launcher] could not open', file.name, error);
+      this.failed = { name: file.name, file: true };
+      return false;
+    }
+    this.failed = null;
+    return true;
   }
 
   /**

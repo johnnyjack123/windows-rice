@@ -1014,13 +1014,59 @@ pub struct SmartStatus {
     pub problem: Option<String>,
 }
 
-/// `smart_search`.
+/// A file or folder found by name (Windows Search index).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FileResult {
+    /// "file" or "folder".
+    pub kind: &'static str,
+    /// Real path; the only thing `files_open` accepts.
+    pub path: String,
+    /// Name as Explorer shows it.
+    pub name: String,
+    /// Parent folder as Explorer names it, relative to the user's profile ("Dokumente › Steuer").
+    pub location: String,
+    /// Last change (ISO 8601 with the local offset); null if unknown.
+    pub modified: Option<String>,
+}
+
+/// Whether a global shortcut works (`HotkeyStatus`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum HotkeyState {
+    /// Switched off or empty.
+    Off,
+    /// Registered.
+    Active,
+    /// Windows refused it: another program holds these keys.
+    Taken,
+    /// Not a key combination rice understands.
+    Invalid,
+    /// The same keys as the launcher shortcut, which wins.
+    Duplicate,
+}
+
+/// The two global shortcuts (`hotkey_status`, `hotkeys://status`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct HotkeyStatus {
+    /// Opens the control centre (`island.hotkey`).
+    pub panel: HotkeyState,
+    /// Opens the quick search (`island.launcherHotkey`).
+    pub launcher: HotkeyState,
+}
+
+impl HotkeyStatus {
+    /// Neither shortcut registered (before the first registration).
+    pub const OFF: Self = Self { panel: HotkeyState::Off, launcher: HotkeyState::Off };
+}
+
+/// `smart_search`, `files_search`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct QueryArgs {
     pub query: String,
 }
 
-/// `smart_open`, `smart_thumbnail`.
+/// `smart_open`, `smart_thumbnail`, `files_open`.
 #[derive(Debug, Clone, Deserialize)]
 pub struct PathArgs {
     pub path: String,
@@ -1105,6 +1151,7 @@ pub mod events {
     pub const ISLAND_FOCUS_LOST: &str = "island://focus-lost";
     pub const ISLAND_TOGGLE: &str = "island://toggle";
     pub const ISLAND_LAUNCHER: &str = "island://launcher";
+    pub const HOTKEYS_STATUS: &str = "hotkeys://status";
     pub const BREAK_STATE: &str = "break://state";
     pub const BREAK_FINISHED: &str = "break://finished";
     pub const MEDIA_STATE: &str = "media://state";
